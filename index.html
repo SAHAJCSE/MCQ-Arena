@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MCQ Arena — Turn Your Notes Into an Exam</title>
+    <meta name="description" content="Turn any study material—PDFs, documents, images, or pasted notes—into a distraction-free multiple-choice examination with instant scoring and answer review." />
+    <meta property="og:title" content="MCQ Arena — Turn Your Notes Into an Exam" />
+    <meta property="og:description" content="Upload your questions. Attempt your exam without seeing answers. Get your score and review every mistake." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/file_00000000728892119ee82564e3ebe0d5_97b4bcdd.png" />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('mcq_arena_v1_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-white text-slate-900 dark:bg-[#0B0B0F] dark:text-slate-100 antialiased selection:bg-violet-600/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

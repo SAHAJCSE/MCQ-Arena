@@ -1,0 +1,6 @@
+{
+  "name": "MCQ Arena",
+  "description": "Turn any study material—PDFs, documents, images, or pasted notes—into a distraction-free multiple-choice examination with instant scoring and answer review.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
