@@ -84,7 +84,8 @@ STRICT RULES:
 8. Detect True/False questions using options ["True", "False"] and questionType "boolean".
 9. For multiple-select questions with more than one marked answer, set questionType "multiple" and include all 0-based indexes in "correctOptionIndexes".
 10. Set "confidence" between 0 and 1 honestly.
-11. If zero MCQs are detected, return an empty "questions" array, keep the readable text in "extractedText", and explain in "warnings".`;
+11. Skip any completely blank white pages or solid black pages without transcribing them.
+12. If zero MCQs are detected, return an empty "questions" array, keep the readable text in "extractedText" when requested, and explain in "warnings".`;
 
 const JSON_SCHEMA = {
   type: 'object',
@@ -131,6 +132,15 @@ const JSON_SCHEMA = {
     },
   },
   required: ['extractedText', 'questions', 'warnings'],
+};
+
+const QUESTIONS_ONLY_SCHEMA = {
+  type: 'object',
+  properties: {
+    questions: JSON_SCHEMA.properties.questions,
+    warnings: JSON_SCHEMA.properties.warnings,
+  },
+  required: ['questions', 'warnings'],
 };
 
 function sanitizeExtractedQuestions(
@@ -295,16 +305,18 @@ async function createServer() {
         | { type: 'image'; mime_type: string; data: string }
       > = [];
 
+      const usingTextOnly = !contentBlock && Boolean(textContent);
+
       if (contentBlock) {
         inputParts.push(contentBlock);
         inputParts.push({
           type: 'text',
-          text: `Convert "${fileName}" to plain text in "extractedText" and extract all multiple-choice questions and their explicitly marked answers. Do not invent missing answers.`,
+          text: `Convert "${fileName}" to plain text in "extractedText" (skip blank white or solid black pages) and extract all multiple-choice questions and their explicitly marked answers. Do not invent missing answers.`,
         });
       } else {
         inputParts.push({
           type: 'text',
-          text: `Convert the following document ("${fileName}") into clean plain text in "extractedText" and extract all multiple-choice questions and their explicitly marked answers. Do not invent missing answers.\n\n---\n${textContent.slice(0, 120000)}\n---`,
+          text: `Extract all multiple-choice questions and their explicitly marked answers from "${fileName}". Do not invent missing answers or repeat the full raw text.\n\n---\n${textContent.slice(0, 120000)}\n---`,
         });
       }
 
@@ -313,12 +325,12 @@ async function createServer() {
         input: inputParts,
         system_instruction: EXTRACTION_SYSTEM_INSTRUCTION,
         generation_config: {
-          thinking_level: 'low',
+          thinking_level: 'minimal',
         },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
-          schema: JSON_SCHEMA,
+          schema: usingTextOnly ? QUESTIONS_ONLY_SCHEMA : JSON_SCHEMA,
         },
         store: false,
       });

@@ -49,10 +49,10 @@ const STEPS: SpotlightStep[] = [
   {
     id: 'theme-toggle',
     selector: '[data-tour="theme-toggle"]',
-    title: 'Dark / Light mode',
-    badgeText: 'Highlighted: Theme',
+    title: 'Settings menu',
+    badgeText: 'Highlighted: Settings',
     description:
-      'Switch between light and dark mode anytime. Tap the ? icon next to it whenever you want to replay this guide.',
+      'Tap this gear icon to open History, replay this Tutorial & Info guide, or switch between Light and Dark mode.',
   },
 ];
 

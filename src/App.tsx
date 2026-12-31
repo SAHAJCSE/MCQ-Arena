@@ -659,8 +659,18 @@ export default function App() {
             stageLabel: `Smart extracting ${file.name} (${i + 1}/${files.length})`,
           }));
 
-          const base64Data = await readFileAsBase64(file);
-          const mimeType = inferMimeType(file);
+          const hasLocalText = localText.trim().length >= 25;
+          const requestBody = hasLocalText
+            ? {
+                fileName: file.name,
+                mimeType: 'text/plain',
+                rawText: localText.trim(),
+              }
+            : {
+                fileName: file.name,
+                mimeType: inferMimeType(file),
+                base64Data: await readFileAsBase64(file),
+              };
           const controller = new AbortController();
           const timeoutId = window.setTimeout(() => controller.abort(), 90000);
 
@@ -669,11 +679,7 @@ export default function App() {
             response = await fetch('/api/extract', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                fileName: file.name,
-                mimeType,
-                base64Data,
-              }),
+              body: JSON.stringify(requestBody),
               signal: controller.signal,
             });
           } finally {
@@ -701,7 +707,9 @@ export default function App() {
             );
           }
 
-          if (payload.extractedText?.trim()) {
+          if (hasLocalText) {
+            combinedTextParts.push(localText.trim());
+          } else if (payload.extractedText?.trim()) {
             combinedTextParts.push(payload.extractedText.trim());
           } else if (localText.trim()) {
             combinedTextParts.push(localText.trim());

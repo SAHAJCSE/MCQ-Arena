@@ -169,7 +169,17 @@ export function parseStructuredTextMcqs(
   const normalized = rawText.replace(/\r\n/g, '\n').trim();
   if (!normalized) return [];
 
-  const lines = normalized.split('\n');
+  // Break inline multi-option rows (e.g., "A) foo   B) bar   C) baz   D) qux") into separate lines
+  const expanded = normalized
+    .split('\n')
+    .flatMap((line) => {
+      if (/\s{2,}(?:\(?[B-Fb-f][\).:]\s)/.test(line)) {
+        return line.split(/(?=\s{2,}\(?[B-Fb-f][\).:]\s)/).map((part) => part.trim());
+      }
+      return [line];
+    });
+
+  const lines = expanded;
   let bodyLines = lines;
   const answerKeyMap = new Map<number, string>();
 
