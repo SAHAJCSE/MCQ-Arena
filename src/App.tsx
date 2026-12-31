@@ -1364,6 +1364,9 @@ export default function App() {
       {screen === 'results' && activeAttempt && activeAttempt.result && (
         <ResultsScreen
           attempt={activeAttempt}
+          questionsById={activeExamQuestionsMap}
+          theme={theme}
+          defaultParticipantName={user?.displayName || undefined}
           creatingChallenge={creatingChallenge}
           challengeSyncState={challengeSyncState}
           onReviewAnswers={() => setScreen('review')}

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   Eye,
   Home,
   Loader2,
@@ -9,11 +11,16 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import type { ExamAttempt } from '../types';
+import type { ExamAttempt, Question } from '../types';
+import type { ThemeMode } from '../lib/storage';
 import { formatScore } from '../lib/examEngine';
+import { ExportResultModal } from './ExportResultModal';
 
 interface ResultsScreenProps {
   attempt: ExamAttempt;
+  questionsById?: Map<string, Question>;
+  theme?: ThemeMode;
+  defaultParticipantName?: string;
   creatingChallenge?: boolean;
   challengeSyncState?: 'idle' | 'saving' | 'saved' | 'error';
   onReviewAnswers: () => void;
@@ -26,6 +33,9 @@ interface ResultsScreenProps {
 
 export function ResultsScreen({
   attempt,
+  questionsById,
+  theme = 'light',
+  defaultParticipantName,
   creatingChallenge = false,
   challengeSyncState = 'idle',
   onReviewAnswers,
@@ -35,6 +45,7 @@ export function ResultsScreen({
   onViewLeaderboard,
   onReturnHome,
 }: ResultsScreenProps) {
+  const [exportOpen, setExportOpen] = useState(false);
   const result = attempt.result;
   if (!result) return null;
 
@@ -44,19 +55,32 @@ export function ResultsScreen({
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7 dark:border-zinc-800 dark:bg-[#13131A]">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
-            {isChallengeAttempt ? 'Challenge result' : 'Exam result'}
-          </p>
-          {attempt.challengeCode && (
-            <span className="rounded-md border border-[#DDD6FE] bg-violet-50 px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-[#7C3AED] dark:border-[#A855F7]/35 dark:bg-violet-950/50 dark:text-[#C4B5FD]">
-              {attempt.challengeCode}
-            </span>
-          )}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                {isChallengeAttempt ? 'Challenge result' : 'Exam result'}
+              </p>
+              {attempt.challengeCode && (
+                <span className="font-mono text-[11px] font-bold tracking-wider text-[#7C3AED] dark:text-[#C4B5FD]">
+                  · {attempt.challengeCode}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
+              {attempt.examTitle}
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold whitespace-nowrap text-emerald-700 transition-colors hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Export</span>
+          </button>
         </div>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
-          {attempt.examTitle}
-        </h1>
 
         {isChallengeAttempt && challengeSyncState !== 'idle' && (
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
@@ -226,6 +250,15 @@ export function ResultsScreen({
           </button>
         </div>
       </div>
+
+      <ExportResultModal
+        open={exportOpen}
+        attempt={attempt}
+        questionsById={questionsById}
+        defaultTheme={theme}
+        defaultParticipantName={defaultParticipantName}
+        onClose={() => setExportOpen(false)}
+      />
     </main>
   );
 }
