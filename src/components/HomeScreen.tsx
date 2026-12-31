@@ -4,17 +4,21 @@ import {
   ArrowRight,
   Check,
   ClipboardPaste,
+  Clock,
   FileText,
+  LayoutGrid,
   Play,
-  RotateCcw,
+  RotateCw,
   Trash2,
   Upload,
   WifiOff,
   X,
+  Zap,
 } from 'lucide-react';
 import type { Exam, ExamAttempt } from '../types';
 import { formatFileSize } from '../lib/examEngine';
 import { SAMPLE_PASTE_TEXT } from '../lib/sampleData';
+import { MiniGameArcade } from './MiniGameArcade';
 
 interface HomeScreenProps {
   exams: Exam[];
@@ -55,6 +59,7 @@ export function HomeScreen({
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [lastClicked, setLastClicked] = useState<'pdf' | 'doc' | 'paste' | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showOfflineDino, setShowOfflineDino] = useState(false);
 
   const [pasteTitle, setPasteTitle] = useState('');
   const [pasteText, setPasteText] = useState('');
@@ -110,28 +115,56 @@ export function HomeScreen({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
-      <div className="w-full space-y-5">
+    <main
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setIsDragging(false);
+      }}
+      onDrop={handleDrop}
+      className={`relative flex w-full flex-1 flex-col items-center justify-center overflow-x-clip px-4 py-6 transition-colors sm:px-6 sm:py-7 ${
+        isDragging ? 'bg-[#F5F3FF] dark:bg-[#7C3AED]/10' : ''
+      }`}
+    >
+      <div className="relative z-10 w-full max-w-[440px] space-y-4">
         {!isOnline && (
-          <div
-            role="status"
-            className="flex items-center gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200"
-          >
-            <WifiOff className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-            <span>Offline mode — PDF, DOCX, TXT, CSV &amp; pasted notes run locally.</span>
+          <div className="space-y-3">
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-4 py-2.5 text-xs font-medium text-[#5B21B6] dark:border-[#A855F7]/30 dark:bg-[#7C3AED]/15 dark:text-[#DDD6FE]"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <WifiOff className="h-4 w-4 shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" aria-hidden="true" />
+                <span className="truncate">Offline mode — local files work.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOfflineDino((v) => !v)}
+                className="shrink-0 rounded-full bg-[#6D28D9] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#5B21B6] dark:bg-[#7C3AED]"
+              >
+                {showOfflineDino ? 'Hide Games' : 'Play Games'}
+              </button>
+            </div>
+            {showOfflineDino && (
+              <div className="-mx-1.5 sm:mx-0">
+                <MiniGameArcade offlineMode />
+              </div>
+            )}
           </div>
         )}
 
         {interruptedAttempt && (
           <section
             aria-label="Interrupted examination"
-            className="flex items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 dark:border-[#3B82F6]/35 dark:bg-[#3B82F6]/15"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 shadow-xs dark:border-[#3B82F6]/35 dark:bg-[#3B82F6]/15"
           >
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA]">
+              <p className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 Saved progress
               </p>
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                 {interruptedAttempt.examTitle}
               </p>
             </div>
@@ -140,14 +173,14 @@ export function HomeScreen({
                 type="button"
                 aria-label="Discard saved attempt"
                 onClick={() => onDiscardAttempt(interruptedAttempt.id)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => onResumeAttempt(interruptedAttempt.id)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] active:scale-[0.98]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] active:scale-[0.98]"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 Resume
@@ -156,207 +189,245 @@ export function HomeScreen({
           </section>
         )}
 
-        <section
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={`w-full rounded-xl border p-6 shadow-xs transition-colors duration-150 sm:p-8 ${
-            isDragging
-              ? 'border-[#7C3AED] bg-[#F5F3FF] dark:border-[#A855F7] dark:bg-[#A855F7]/15'
-              : 'border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#14141A]'
-          }`}
-        >
-          <div className="text-center">
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[28px] dark:text-white">
-              Turn your notes into a{' '}
-              <span className="text-[#7C3AED] dark:text-[#A855F7]">real exam</span>
-            </h1>
-            <p className="mx-auto mt-2.5 max-w-xs text-sm leading-relaxed text-slate-600 dark:text-zinc-300">
-              Upload a PDF, doc, or paste notes with{' '}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                answers hidden
-              </strong>{' '}
-              until you submit.
-            </p>
-            <p className="mt-2 text-xs font-semibold text-slate-800 dark:text-zinc-200">
-              No login required <span aria-hidden="true" className="mx-1 text-slate-300 dark:text-zinc-600">·</span> Works offline
-            </p>
-          </div>
+        {/* Centered Brand Hero (no logo mark on home page) */}
+        <div className="text-center">
+          <h1 className="font-display text-[36px] font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-[42px] dark:text-white">
+            MCQ <span className="text-[#6D28D9] dark:text-[#A855F7]">Arena</span>
+          </h1>
 
-          {uploadError && (
-            <div
-              role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs leading-relaxed text-[#1E3A8A] dark:border-[#3B82F6]/35 dark:bg-[#3B82F6]/15 dark:text-[#BFDBFE]"
+          <p className="mt-2 text-[15px] font-medium text-slate-500 sm:text-base dark:text-zinc-400">
+            Turn your notes into a{' '}
+            <strong className="font-bold text-[#6D28D9] dark:text-[#C084FC]">
+              real exam
+            </strong>
+          </p>
+
+          <div className="mt-4 flex items-center justify-center gap-3 text-xs font-medium text-slate-500 dark:text-zinc-400">
+            <span aria-hidden="true" className="h-px flex-1 bg-slate-200 dark:bg-zinc-800" />
+            <span className="whitespace-nowrap">
+              Upload <span aria-hidden="true" className="mx-1 text-[#7C3AED] dark:text-[#A855F7]">·</span> Practice{' '}
+              <span aria-hidden="true" className="mx-1 text-[#7C3AED] dark:text-[#A855F7]">·</span> Score
+            </span>
+            <span aria-hidden="true" className="h-px flex-1 bg-slate-200 dark:bg-zinc-800" />
+          </div>
+        </div>
+
+        {isDragging && (
+          <div className="rounded-2xl border-2 border-dashed border-[#7C3AED] bg-white/90 px-4 py-3 text-center text-xs font-semibold text-[#6D28D9] dark:border-[#A855F7] dark:bg-[#14141A] dark:text-[#C4B5FD]">
+            Drop your PDF, document, or image to extract questions
+          </div>
+        )}
+
+        {uploadError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-xs leading-relaxed text-[#1E3A8A] dark:border-[#3B82F6]/35 dark:bg-[#3B82F6]/15 dark:text-[#BFDBFE]"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]"
+              aria-hidden="true"
+            />
+            <span className="flex-1">{uploadError}</span>
+            <button
+              type="button"
+              aria-label="Dismiss error"
+              onClick={onClearUploadError}
+              className="text-[#2563EB] hover:text-[#1D4ED8] dark:text-[#93C5FD]"
             >
-              <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]"
-                aria-hidden="true"
-              />
-              <span className="flex-1">{uploadError}</span>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        <input
+          id="upload-pdf-input"
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          className="sr-only"
+          onChange={(e) => {
+            handleFilesPicked(e.target.files, 'pdf');
+            e.target.value = '';
+          }}
+        />
+        <input
+          id="upload-doc-input"
+          type="file"
+          accept=".pdf,.docx,.txt,.csv,image/png,image/jpeg,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          multiple
+          className="sr-only"
+          onChange={(e) => {
+            handleFilesPicked(e.target.files, 'doc');
+            e.target.value = '';
+          }}
+        />
+
+        {/* Action Buttons Stack matching inspiration: Icon | Label */}
+        {selectedFiles.length === 0 ? (
+          <div className="space-y-3.5 pt-1">
+            <label
+              htmlFor="upload-pdf-input"
+              data-tour="upload-pdf"
+              onClick={() => setLastClicked('pdf')}
+              className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-2xl px-5 text-[15px] font-semibold text-white transition-all duration-150 active:scale-[0.985] ${
+                lastClicked === 'pdf'
+                  ? 'bg-[#5B21B6] shadow-[0_12px_28px_-10px_rgba(109,40,217,0.68)] ring-2 ring-[#C4B5FD]'
+                  : 'bg-[#6D28D9] shadow-[0_10px_24px_-10px_rgba(109,40,217,0.58)] hover:bg-[#5B21B6] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-3.5">
+                <Upload className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span aria-hidden="true" className="h-5 w-px bg-white/40" />
+                <span className="whitespace-nowrap">Upload PDF</span>
+              </span>
+            </label>
+
+            <label
+              htmlFor="upload-doc-input"
+              data-tour="upload-doc"
+              onClick={() => setLastClicked('doc')}
+              className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-2xl border-[1.5px] px-5 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
+                lastClicked === 'doc'
+                  ? 'border-[#5B21B6] bg-[#F3EEFF] text-[#5B21B6] dark:border-[#C4B5FD] dark:bg-[#7C3AED]/20 dark:text-[#DDD6FE]'
+                  : 'border-[#7C3AED] bg-white text-[#6D28D9] hover:bg-[#F5F3FF] dark:border-[#A855F7]/75 dark:bg-[#13131A] dark:text-[#C4B5FD] dark:hover:bg-[#7C3AED]/15'
+              }`}
+            >
+              <span className="inline-flex items-center gap-3.5">
+                <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span aria-hidden="true" className="h-5 w-px bg-[#7C3AED]/30 dark:bg-[#A855F7]/35" />
+                <span className="whitespace-nowrap">Upload Document or Image</span>
+              </span>
+            </label>
+
+            <button
+              type="button"
+              data-tour="paste-text"
+              onClick={() => {
+                setLastClicked('paste');
+                onOpenPaste();
+              }}
+              className={`flex min-h-[54px] w-full items-center justify-center rounded-2xl border-[1.5px] px-5 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
+                lastClicked === 'paste'
+                  ? 'border-[#5B21B6] bg-[#F3EEFF] text-[#5B21B6] dark:border-[#C4B5FD] dark:bg-[#7C3AED]/20 dark:text-[#DDD6FE]'
+                  : 'border-[#7C3AED] bg-white text-[#6D28D9] hover:bg-[#F5F3FF] dark:border-[#A855F7]/75 dark:bg-[#13131A] dark:text-[#C4B5FD] dark:hover:bg-[#7C3AED]/15'
+              }`}
+            >
+              <span className="inline-flex items-center gap-3.5">
+                <ClipboardPaste className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span aria-hidden="true" className="h-5 w-px bg-[#7C3AED]/30 dark:bg-[#A855F7]/35" />
+                <span className="whitespace-nowrap">Paste Text</span>
+              </span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3 pt-1">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD6FE] bg-[#F3EEFF] p-4 dark:border-[#A855F7]/35 dark:bg-[#7C3AED]/18">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6D28D9] text-white dark:bg-[#7C3AED]">
+                  <Check className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                    {selectedFiles.length === 1
+                      ? selectedFiles[0].name
+                      : `${selectedFiles.length} files selected`}
+                  </p>
+                  <p className="text-xs font-medium text-[#6D28D9] tabular-nums dark:text-[#D8B4FE]">
+                    Selected · {formatFileSize(totalSelectedSize)}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                aria-label="Dismiss error"
-                onClick={onClearUploadError}
-                className="text-[#2563EB] hover:text-[#1D4ED8] dark:text-[#93C5FD]"
+                aria-label="Clear selected file"
+                onClick={handleClearFiles}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-          )}
 
-          <input
-            id="upload-pdf-input"
-            type="file"
-            accept="application/pdf,.pdf"
-            multiple
-            className="sr-only"
-            onChange={(e) => {
-              handleFilesPicked(e.target.files, 'pdf');
-              e.target.value = '';
-            }}
-          />
-          <input
-            id="upload-doc-input"
-            type="file"
-            accept=".pdf,.docx,.txt,.csv,image/png,image/jpeg,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            multiple
-            className="sr-only"
-            onChange={(e) => {
-              handleFilesPicked(e.target.files, 'doc');
-              e.target.value = '';
-            }}
-          />
-
-          {selectedFiles.length === 0 ? (
-            <div className="mt-6 space-y-2.5">
-              <label
-                htmlFor="upload-pdf-input"
-                data-tour="upload-pdf"
-                onClick={() => setLastClicked('pdf')}
-                className={`flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-all duration-150 active:scale-[0.985] ${
-                  lastClicked === 'pdf'
-                    ? 'bg-[#6D28D9] ring-2 ring-[#C4B5FD] dark:bg-[#7E22CE] dark:ring-[#A855F7]/50'
-                    : 'bg-[#7C3AED] hover:bg-[#6D28D9] dark:bg-[#9333EA] dark:hover:bg-[#7E22CE]'
-                }`}
-              >
-                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Upload PDF
-              </label>
-
-              <label
-                htmlFor="upload-doc-input"
-                data-tour="upload-doc"
-                onClick={() => setLastClicked('doc')}
-                className={`flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-all duration-150 active:scale-[0.985] ${
-                  lastClicked === 'doc'
-                    ? 'border-[#2563EB] bg-[#DBEAFE] text-[#1D4ED8] dark:border-[#60A5FA] dark:bg-[#3B82F6]/25 dark:text-[#93C5FD]'
-                    : 'border-[#BFDBFE] bg-white text-[#2563EB] hover:bg-[#EFF6FF] dark:border-[#3B82F6]/40 dark:bg-[#0B0B0F] dark:text-[#60A5FA] dark:hover:bg-[#3B82F6]/15'
-                }`}
-              >
-                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Upload document or image
-              </label>
-
+            <div className="flex items-center gap-3">
               <button
                 type="button"
-                data-tour="paste-text"
-                onClick={() => {
-                  setLastClicked('paste');
-                  onOpenPaste();
-                }}
-                className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-all duration-150 active:scale-[0.985] ${
-                  lastClicked === 'paste'
-                    ? 'border-[#7C3AED] bg-[#EDE9FE] text-[#6D28D9] dark:border-[#A855F7] dark:bg-[#A855F7]/20 dark:text-[#D8B4FE]'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-900'
-                }`}
+                onClick={handleClearFiles}
+                className="min-h-[50px] flex-1 rounded-2xl border-[1.5px] border-[#DDD6FE] bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#F5F3FF] active:scale-[0.985] dark:border-zinc-700 dark:bg-[#13131A] dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
-                <ClipboardPaste className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Paste text
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={handleStartExtraction}
+                className="inline-flex min-h-[50px] flex-[2] items-center justify-center gap-2 rounded-2xl bg-[#6D28D9] px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(109,40,217,0.58)] transition-colors hover:bg-[#5B21B6] active:scale-[0.985] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9]"
+              >
+                Convert &amp; Extract
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-          ) : (
-            <div className="mt-6 space-y-3">
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#DDD6FE] bg-[#EDE9FE] p-3.5 dark:border-[#A855F7]/35 dark:bg-[#A855F7]/20">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#7C3AED] text-white dark:bg-[#9333EA]">
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {selectedFiles.length === 1
-                        ? selectedFiles[0].name
-                        : `${selectedFiles.length} files selected`}
-                    </p>
-                    <p className="text-xs text-[#6D28D9] tabular-nums dark:text-[#D8B4FE]">
-                      Selected · {formatFileSize(totalSelectedSize)}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Clear selected file"
-                  onClick={handleClearFiles}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+          </div>
+        )}
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleClearFiles}
-                  className="min-h-[46px] flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 active:scale-[0.985] dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-800"
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  onClick={handleStartExtraction}
-                  className="inline-flex min-h-[46px] flex-[2] items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] active:scale-[0.985] dark:bg-[#9333EA] dark:hover:bg-[#7E22CE]"
-                >
-                  Convert &amp; extract
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+        {/* Multiple Formats Supported Banner */}
+        <div className="pt-2">
+          <div className="flex items-center gap-4 rounded-2xl bg-[#F2EDFF] px-5 py-3.5 dark:bg-[#7C3AED]/16">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1D4FF] text-[#5B21B6] dark:bg-[#7C3AED]/30 dark:text-[#D8B4FE]">
+              <Zap className="h-5 w-5 fill-current" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold leading-snug tracking-tight text-[#14142B] dark:text-white">
+                Multiple Formats Supported
+              </p>
+              <p className="mt-0.5 text-[12.5px] font-medium leading-snug text-[#5A5F7D] sm:text-[13px] dark:text-zinc-300">
+                PDF, DOCX, TXT, CSV, JPG, PNG, WEBP
+              </p>
             </div>
-          )}
+          </div>
 
-          <p className="mt-5 text-center text-[11px] text-slate-500 dark:text-zinc-500">
-            PDF · DOCX · TXT · CSV · JPG · PNG · WEBP
-          </p>
-        </section>
-
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
-          <button
-            type="button"
-            onClick={onLoadSample}
-            className="text-[#7C3AED] transition-colors hover:text-[#6D28D9] dark:text-[#C084FC] dark:hover:text-white"
-          >
-            Try sample set (6 MCQs)
-          </button>
-          {latestExam && (
-            <button
-              type="button"
-              onClick={() => onQuickRetake(latestExam.id)}
-              className="inline-flex items-center gap-1 text-[#2563EB] transition-colors hover:text-[#1D4ED8] dark:text-[#60A5FA] dark:hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retake last
-            </button>
-          )}
-          {exams.length > 1 && (
+          {/* Quick Actions Row */}
+          <div className="mt-4 flex items-center justify-between">
             <button
               type="button"
               onClick={onViewHistory}
-              className="text-slate-500 transition-colors hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-[12.5px] font-medium text-[#5A5F7D] transition-colors hover:text-[#6D28D9] sm:gap-2 sm:text-[13.5px] dark:text-zinc-300 dark:hover:text-[#C4B5FD]"
             >
-              All saved
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>History</span>
             </button>
-          )}
+
+            <span
+              aria-hidden="true"
+              className="h-5 w-px shrink-0 bg-[#E4E1F0] dark:bg-zinc-800"
+            />
+
+            <button
+              type="button"
+              onClick={onLoadSample}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-[12.5px] font-medium text-[#5A5F7D] transition-colors hover:text-[#6D28D9] sm:gap-2 sm:text-[13.5px] dark:text-zinc-300 dark:hover:text-[#C4B5FD]"
+            >
+              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Sample Set</span>
+            </button>
+
+            <span
+              aria-hidden="true"
+              className="h-5 w-px shrink-0 bg-[#E4E1F0] dark:bg-zinc-800"
+            />
+
+            <button
+              type="button"
+              disabled={!latestExam}
+              onClick={() => latestExam && onQuickRetake(latestExam.id)}
+              title={
+                latestExam
+                  ? `Retake ${latestExam.title}`
+                  : 'Complete an exam first to retake it'
+              }
+              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-[12.5px] font-medium text-[#5A5F7D] transition-colors hover:text-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:text-[#5A5F7D] sm:gap-2 sm:text-[13.5px] dark:text-zinc-300 dark:hover:text-[#C4B5FD] dark:disabled:hover:text-zinc-300"
+            >
+              <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Retake Last</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -367,7 +438,7 @@ export function HomeScreen({
           aria-labelledby="paste-modal-title"
           className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
         >
-          <div className="animate-panel-in w-full max-w-xl rounded-t-xl border border-slate-200 bg-white p-6 shadow-xl sm:rounded-xl dark:border-zinc-800 dark:bg-[#14141A]">
+          <div className="animate-panel-in w-full max-w-xl rounded-t-3xl border border-[#EDE9FE] bg-white p-6 shadow-xl sm:rounded-2xl dark:border-zinc-800 dark:bg-[#14141A]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2
@@ -384,7 +455,7 @@ export function HomeScreen({
                 type="button"
                 aria-label="Close paste dialog"
                 onClick={onClosePaste}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-[#F5F3FF] hover:text-[#6D28D9] dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -394,7 +465,7 @@ export function HomeScreen({
               <div>
                 <label
                   htmlFor="paste-title"
-                  className="block text-xs font-medium text-slate-600 dark:text-zinc-400"
+                  className="block text-xs font-semibold text-slate-600 dark:text-zinc-400"
                 >
                   Title
                 </label>
@@ -404,7 +475,7 @@ export function HomeScreen({
                   value={pasteTitle}
                   onChange={(e) => setPasteTitle(e.target.value)}
                   placeholder="e.g., DBMS Practice"
-                  className="mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E6DFFF] bg-[#F7F5FF] px-3.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#6D28D9] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
                 />
               </div>
 
@@ -412,7 +483,7 @@ export function HomeScreen({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="paste-content"
-                    className="block text-xs font-medium text-slate-600 dark:text-zinc-400"
+                    className="block text-xs font-semibold text-slate-600 dark:text-zinc-400"
                   >
                     Questions &amp; options
                   </label>
@@ -424,7 +495,7 @@ export function HomeScreen({
                           setPasteText('');
                           setPasteError(null);
                         }}
-                        className="text-xs font-medium text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                        className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                       >
                         Clear
                       </button>
@@ -436,7 +507,7 @@ export function HomeScreen({
                         if (!pasteTitle) setPasteTitle('CS Fundamentals Practice');
                         setPasteError(null);
                       }}
-                      className="text-xs font-medium text-[#7C3AED] hover:underline dark:text-[#C084FC]"
+                      className="text-xs font-semibold text-[#6D28D9] hover:underline dark:text-[#C084FC]"
                     >
                       Insert example
                     </button>
@@ -451,7 +522,7 @@ export function HomeScreen({
                     if (pasteError) setPasteError(null);
                   }}
                   placeholder={'1. Question text?\nA) Option 1\nB) Option 2\nAnswer: B'}
-                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs leading-relaxed text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
+                  className="mt-1.5 w-full rounded-xl border border-[#E6DFFF] bg-[#F7F5FF] p-3.5 font-mono text-xs leading-relaxed text-slate-900 placeholder-slate-400 focus:border-[#6D28D9] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
                 />
                 {pasteError && (
                   <p className="mt-1.5 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA]">
@@ -464,14 +535,14 @@ export function HomeScreen({
                 <div
                   role="group"
                   aria-label="Extraction method"
-                  className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-zinc-700 dark:bg-[#0B0B0F]"
+                  className="inline-flex rounded-xl border border-[#E6DFFF] bg-[#F7F5FF] p-1 dark:border-zinc-700 dark:bg-[#0B0B0F]"
                 >
                   <button
                     type="button"
                     onClick={() => setPasteMethod('local')}
-                    className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors ${
+                    className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors ${
                       pasteMethod === 'local' || !isOnline
-                        ? 'bg-white text-[#7C3AED] shadow-xs dark:bg-zinc-800 dark:text-[#C084FC]'
+                        ? 'bg-[#6D28D9] text-white shadow-xs dark:bg-[#7C3AED]'
                         : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
                     }`}
                   >
@@ -482,9 +553,9 @@ export function HomeScreen({
                     disabled={!isOnline}
                     onClick={() => setPasteMethod('ai')}
                     title={isOnline ? 'Use server AI extraction' : 'Requires internet'}
-                    className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                       isOnline && pasteMethod === 'ai'
-                        ? 'bg-white text-[#2563EB] shadow-xs dark:bg-zinc-800 dark:text-[#60A5FA]'
+                        ? 'bg-[#6D28D9] text-white shadow-xs dark:bg-[#7C3AED]'
                         : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
                     }`}
                   >
@@ -496,13 +567,13 @@ export function HomeScreen({
                   <button
                     type="button"
                     onClick={onClosePaste}
-                    className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    className="min-h-[42px] rounded-xl border border-[#E6DFFF] bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-[#F7F5FF] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="min-h-[40px] rounded-lg bg-[#7C3AED] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] dark:bg-[#9333EA] dark:hover:bg-[#7E22CE]"
+                    className="min-h-[42px] rounded-xl bg-[#6D28D9] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#5B21B6] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9]"
                   >
                     Extract
                   </button>

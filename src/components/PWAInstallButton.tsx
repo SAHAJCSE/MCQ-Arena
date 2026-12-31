@@ -15,7 +15,7 @@ export function PWAInstallButton() {
         onClick={() => {
           void install();
         }}
-        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#7C3AED] hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#14141A] dark:text-zinc-200 dark:hover:border-[#A855F7] dark:hover:text-[#C4B5FD]"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/25"
       >
         <Download className="h-3 w-3" aria-hidden="true" />
         Install offline app
@@ -29,7 +29,7 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#7C3AED] hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#14141A] dark:text-zinc-200"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/25"
         >
           <Download className="h-3 w-3" aria-hidden="true" />
           Install offline app

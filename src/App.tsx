@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Github } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { AlertCircle, Github, X } from 'lucide-react';
 import type {
   ActiveExtractionState,
   AppScreen,
+  ChallengeRoom,
   Exam,
   ExamAttempt,
   ExamConfig,
@@ -30,6 +32,14 @@ import {
   saveTutorialSeen,
   type ThemeMode,
 } from './lib/storage';
+import {
+  createChallengeRoom,
+  fetchChallengeByCode,
+  submitChallengeEntry,
+  type CreateChallengeInput,
+} from './lib/challengeService';
+import { normalizeChallengeCode } from './lib/challengeUtils';
+import { auth, formatAuthError, signInWithGoogle } from './lib/firebase';
 import { useOnlineStatus } from './hooks/usePWA';
 import { TopBar } from './components/TopBar';
 import { TutorialModal } from './components/TutorialModal';
@@ -45,6 +55,9 @@ import { ConfirmSubmitScreen } from './components/ConfirmSubmitScreen';
 import { ResultsScreen } from './components/ResultsScreen';
 import { AnswerReviewScreen } from './components/AnswerReviewScreen';
 import { HistoryScreen } from './components/HistoryScreen';
+import { ChallengeHubScreen } from './components/ChallengeHubScreen';
+import { ChallengeRoomScreen } from './components/ChallengeRoomScreen';
+import { ShareChallengeModal } from './components/ShareChallengeModal';
 
 const SUPPORTED_EXT_RE = /\.(pdf|docx|txt|csv|jpg|jpeg|png|webp)$/i;
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -104,13 +117,38 @@ export default function App() {
   const [exams, setExams] = useState<Exam[]>(initialStore.exams);
   const [attempts, setAttempts] = useState<ExamAttempt[]>(initialStore.attempts);
 
-  const [screen, setScreen] = useState<AppScreen>('home');
+  const initialInviteCode = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return normalizeChallengeCode(window.location.search);
+  }, []);
+
+  const [screen, setScreen] = useState<AppScreen>(
+    initialInviteCode ? 'challenge_room' : 'home'
+  );
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
-  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => !loadTutorialSeen());
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(
+    () => !initialInviteCode && !loadTutorialSeen()
+  );
   const [snowEnabled, setSnowEnabled] = useState<boolean>(() => loadSnowEnabled());
   const isOnline = useOnlineStatus();
+
+  // Optional Firebase Auth & Challenge Mode state (solo mode remains login-free)
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [activeChallengeCode, setActiveChallengeCode] = useState<string | null>(
+    initialInviteCode
+  );
+  const [activeChallengeRoom, setActiveChallengeRoom] = useState<ChallengeRoom | null>(null);
+  const activeChallengeRoomRef = useRef<ChallengeRoom | null>(null);
+  const [shareModalRoom, setShareModalRoom] = useState<ChallengeRoom | null>(null);
+  const [creatingChallenge, setCreatingChallenge] = useState(false);
+  const [challengeActionError, setChallengeActionError] = useState<string | null>(null);
+  const [challengeSyncState, setChallengeSyncState] = useState<
+    'idle' | 'saving' | 'saved' | 'error'
+  >('idle');
+  const submittedChallengeAttemptsRef = useRef<Set<string>>(new Set());
 
   // Active workspace draft (extracted questions waiting to be reviewed/configured)
   const [activeDoc, setActiveDoc] = useState<SourceDocument | null>(null);
@@ -158,6 +196,84 @@ export default function App() {
       metaTheme.setAttribute('content', theme === 'dark' ? '#0B0B0F' : '#FFFFFF');
     }
   }, [theme]);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    activeChallengeRoomRef.current = activeChallengeRoom;
+  }, [activeChallengeRoom]);
+
+  const clearChallengeQueryParam = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('challenge')) {
+      url.searchParams.delete('challenge');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  const ensureSignedInForChallenge = useCallback(async (): Promise<User | null> => {
+    if (auth.currentUser) return auth.currentUser;
+    try {
+      const signedIn = await signInWithGoogle();
+      return signedIn;
+    } catch (err) {
+      setChallengeActionError(formatAuthError(err));
+      return null;
+    }
+  }, []);
+
+  const handleOpenChallengeRoom = useCallback((code: string) => {
+    setChallengeActionError(null);
+    setActiveChallengeCode(code);
+    setScreen('challenge_room');
+  }, []);
+
+  const handleNavigateTopBar = useCallback(
+    (target: 'home' | 'challenge' | 'history') => {
+      clearChallengeQueryParam();
+      setChallengeActionError(null);
+      setScreen(target);
+    },
+    [clearChallengeQueryParam]
+  );
+
+  const handleCreateChallenge = useCallback(
+    async (input: Omit<CreateChallengeInput, 'creatorName'>): Promise<boolean> => {
+      setChallengeActionError(null);
+      if (!navigator.onLine) {
+        setChallengeActionError('Challenge mode needs an internet connection.');
+        return false;
+      }
+      setCreatingChallenge(true);
+      try {
+        const currentUser = await ensureSignedInForChallenge();
+        if (!currentUser) return false;
+        const room = await createChallengeRoom({
+          ...input,
+          creatorName: currentUser.displayName || 'Host',
+        });
+        setShareModalRoom(room);
+        return true;
+      } catch (err) {
+        setChallengeActionError(
+          err instanceof Error
+            ? err.message
+            : 'Could not create challenge link. Please try again.'
+        );
+        return false;
+      } finally {
+        setCreatingChallenge(false);
+      }
+    },
+    [ensureSignedInForChallenge]
+  );
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -237,8 +353,48 @@ export default function App() {
       );
       setSelectedOptionIds([]);
       setScreen('results');
+
+      if (
+        targetAttempt.challengeCode &&
+        !targetAttempt.challengeSubmitted &&
+        !submittedChallengeAttemptsRef.current.has(targetAttempt.id)
+      ) {
+        submittedChallengeAttemptsRef.current.add(targetAttempt.id);
+        const code = targetAttempt.challengeCode;
+        const startedMs = Date.parse(targetAttempt.startedAt);
+        const timeTakenSeconds = Number.isFinite(startedMs)
+          ? Math.max(0, Math.round((Date.now() - startedMs) / 1000))
+          : 0;
+        const displayName =
+          targetAttempt.challengeDisplayName || user?.displayName || 'Player';
+
+        setChallengeSyncState('saving');
+        void (async () => {
+          try {
+            const room =
+              activeChallengeRoomRef.current?.challengeId === code
+                ? activeChallengeRoomRef.current
+                : await fetchChallengeByCode(code);
+            if (!room) {
+              throw new Error('Challenge room not found.');
+            }
+            await submitChallengeEntry(room, displayName, result, timeTakenSeconds);
+            setAttempts((prev) =>
+              prev.map((a) =>
+                a.id === targetAttempt.id ? { ...a, challengeSubmitted: true } : a
+              )
+            );
+            setChallengeSyncState('saved');
+          } catch {
+            submittedChallengeAttemptsRef.current.delete(targetAttempt.id);
+            setChallengeSyncState('error');
+          }
+        })();
+      } else {
+        setChallengeSyncState('idle');
+      }
     },
-    [attempts, exams]
+    [attempts, exams, user?.displayName]
   );
 
   // Optional exam countdown timer
@@ -786,7 +942,141 @@ export default function App() {
     if (!attempt) return;
     setActiveExamId(attempt.examId);
     setActiveAttemptId(attempt.id);
+    setChallengeSyncState(
+      attempt.challengeCode
+        ? attempt.challengeSubmitted
+          ? 'saved'
+          : 'idle'
+        : 'idle'
+    );
     setScreen('results');
+  };
+
+  const handleStartChallenge = (room: ChallengeRoom, displayName: string) => {
+    const challengeExam: Exam = {
+      id: `challenge_exam_${room.challengeId}`,
+      title: room.title,
+      questions: room.questions,
+      totalQuestions: room.questionCount,
+      positiveMarks: room.positiveMarks,
+      negativeMarks: room.negativeMarks,
+      questionOrder: room.questionOrder,
+      optionOrder: room.optionOrder,
+      examMode: 'exam',
+      answerVisibility: 'end_only',
+      durationSeconds: room.durationSeconds > 0 ? room.durationSeconds : undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    const newAttempt: ExamAttempt = {
+      ...createExamAttempt(challengeExam, room.questions),
+      challengeCode: room.challengeId,
+      challengeDisplayName: displayName,
+      challengeSubmitted: false,
+    };
+
+    setExams((prev) => [
+      challengeExam,
+      ...prev.filter((e) => e.id !== challengeExam.id),
+    ]);
+    setAttempts((prev) => [newAttempt, ...prev]);
+    setActiveChallengeRoom(room);
+    activeChallengeRoomRef.current = room;
+    setActiveChallengeCode(room.challengeId);
+    setActiveExamId(challengeExam.id);
+    setActiveAttemptId(newAttempt.id);
+    setChallengeSyncState('idle');
+    setSelectedOptionIds([]);
+    setScreen('exam');
+  };
+
+  const handlePracticeLocallyFromRoom = (room: ChallengeRoom) => {
+    const localExam: Exam = {
+      id: `practice_challenge_${room.challengeId}`,
+      title: room.title,
+      questions: room.questions,
+      totalQuestions: room.questionCount,
+      positiveMarks: room.positiveMarks,
+      negativeMarks: room.negativeMarks,
+      questionOrder: room.questionOrder,
+      optionOrder: room.optionOrder,
+      examMode: 'practice',
+      answerVisibility: 'after_submission',
+      durationSeconds: room.durationSeconds > 0 ? room.durationSeconds : undefined,
+      createdAt: new Date().toISOString(),
+    };
+    const newAttempt = createExamAttempt(localExam, room.questions);
+    setExams((prev) => [localExam, ...prev.filter((e) => e.id !== localExam.id)]);
+    setAttempts((prev) => [newAttempt, ...prev]);
+    setActiveExamId(localExam.id);
+    setActiveAttemptId(newAttempt.id);
+    setChallengeSyncState('idle');
+    setSelectedOptionIds([]);
+    setScreen('exam');
+  };
+
+  const handleReviewChallengeAttempt = (challengeCode: string) => {
+    const match = [...attempts]
+      .filter((a) => a.challengeCode === challengeCode && a.status === 'completed')
+      .sort((a, b) =>
+        (b.submittedAt ?? b.startedAt).localeCompare(a.submittedAt ?? a.startedAt)
+      )[0];
+    if (!match) return;
+    setActiveExamId(match.examId);
+    setActiveAttemptId(match.id);
+    setScreen('review');
+  };
+
+  const handleChallengeFromExam = (exam: Exam) => {
+    void handleCreateChallenge({
+      title: exam.title,
+      questions: exam.questions,
+      questionCount: Math.min(exam.totalQuestions, exam.questions.length),
+      positiveMarks: exam.positiveMarks,
+      negativeMarks: exam.negativeMarks,
+      durationSeconds: exam.durationSeconds,
+      questionOrder: exam.questionOrder,
+      optionOrder: exam.optionOrder,
+    });
+  };
+
+  const handleChallengeFromSample = () => {
+    const { document, questions } = buildSamplePack();
+    void handleCreateChallenge({
+      title: deriveTitleFromFileName(document.fileName),
+      questions,
+      questionCount: questions.length,
+      positiveMarks: 1,
+      negativeMarks: 0,
+      questionOrder: 'original',
+      optionOrder: 'original',
+    });
+  };
+
+  const handleChallengeFromResults = () => {
+    if (!activeAttempt || !activeExam) return;
+    void handleCreateChallenge({
+      title: activeAttempt.examTitle,
+      questions: activeExam.questions,
+      questionCount: Math.min(
+        activeAttempt.configSnapshot.totalQuestions,
+        activeExam.questions.length
+      ),
+      positiveMarks: activeAttempt.configSnapshot.positiveMarks,
+      negativeMarks: activeAttempt.configSnapshot.negativeMarks,
+      durationSeconds: activeAttempt.configSnapshot.durationSeconds,
+      questionOrder: activeExam.questionOrder,
+      optionOrder: activeExam.optionOrder,
+    });
+  };
+
+  const handleChallengeFromHistory = (examId: string) => {
+    const exam = exams.find((e) => e.id === examId);
+    if (!exam) {
+      setChallengeActionError('Could not find the saved questions for that exam.');
+      return;
+    }
+    handleChallengeFromExam(exam);
   };
 
   // Current question data sanitized for active exam display (no answers/explanations exposed)
@@ -905,7 +1195,7 @@ export default function App() {
           theme={theme}
           snowEnabled={snowEnabled}
           onToggleSnow={handleToggleSnow}
-          onNavigate={(target) => setScreen(target)}
+          onNavigate={handleNavigateTopBar}
           onToggleTheme={handleToggleTheme}
           onOpenTutorial={handleOpenTutorial}
         />
@@ -997,7 +1287,20 @@ export default function App() {
                 }
               : undefined
           }
+          creatingChallenge={creatingChallenge}
           onStartExam={handleStartConfiguredExam}
+          onCreateChallenge={(config, eligibleQuestions) => {
+            void handleCreateChallenge({
+              title: config.title,
+              questions: eligibleQuestions,
+              questionCount: config.questionCount,
+              positiveMarks: config.positiveMarks,
+              negativeMarks: config.negativeMarks,
+              durationSeconds: config.durationSeconds,
+              questionOrder: config.questionOrder,
+              optionOrder: config.optionOrder,
+            });
+          }}
           onBack={() => setScreen(configuringExam ? 'home' : 'preview')}
           backLabel={configuringExam ? 'Back to home' : 'Back to questions'}
         />
@@ -1028,10 +1331,14 @@ export default function App() {
       {screen === 'results' && activeAttempt && activeAttempt.result && (
         <ResultsScreen
           attempt={activeAttempt}
+          creatingChallenge={creatingChallenge}
+          challengeSyncState={challengeSyncState}
           onReviewAnswers={() => setScreen('review')}
           onRetakeExam={() => handleQuickRetake(activeAttempt.examId)}
           onRetryIncorrect={handleRetryIncorrect}
-          onReturnHome={() => setScreen('home')}
+          onChallengeFriends={handleChallengeFromResults}
+          onViewLeaderboard={handleOpenChallengeRoom}
+          onReturnHome={() => handleNavigateTopBar('home')}
         />
       )}
 
@@ -1050,31 +1357,83 @@ export default function App() {
           onViewResult={handleViewAttemptResult}
           onResumeAttempt={handleResumeAttempt}
           onRetakeExam={handleQuickRetake}
+          onChallengeExam={handleChallengeFromHistory}
+          onOpenChallengeRoom={handleOpenChallengeRoom}
           onDeleteAttempt={handleDiscardAttempt}
-          onGoHome={() => setScreen('home')}
+          onGoHome={() => handleNavigateTopBar('home')}
+        />
+      )}
+
+      {screen === 'challenge' && (
+        <ChallengeHubScreen
+          user={user}
+          authReady={authReady}
+          isOnline={isOnline}
+          exams={exams}
+          creatingChallenge={creatingChallenge}
+          onJoinCode={handleOpenChallengeRoom}
+          onCreateChallenge={handleCreateChallenge}
+          onGoUpload={() => handleNavigateTopBar('home')}
+        />
+      )}
+
+      {screen === 'challenge_room' && activeChallengeCode && (
+        <ChallengeRoomScreen
+          challengeCode={activeChallengeCode}
+          user={user}
+          authReady={authReady}
+          isOnline={isOnline}
+          hasLocalReviewForCode={attempts.some(
+            (a) => a.challengeCode === activeChallengeCode && a.status === 'completed'
+          )}
+          onStartChallenge={handleStartChallenge}
+          onReviewMyAttempt={handleReviewChallengeAttempt}
+          onPracticeLocally={handlePracticeLocallyFromRoom}
+          onBack={() => handleNavigateTopBar('challenge')}
         />
       )}
 
       {!hideTopBar && (
-        <footer className="border-t border-slate-200 px-4 py-4 dark:border-zinc-800">
-          <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-2 text-center text-xs text-slate-500 sm:flex-row sm:gap-3 dark:text-zinc-400">
-            <span>
-              MCQ Arena · Developed by{' '}
-              <strong className="font-bold text-slate-900 dark:text-white">Sahaj</strong>
-            </span>
-            <span aria-hidden="true" className="hidden text-slate-300 sm:inline dark:text-zinc-700">
-              ·
-            </span>
-            <a
-              href="https://github.com/sahajcse"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-slate-900 transition-colors hover:text-[#7C3AED] dark:text-zinc-100 dark:hover:text-[#C4B5FD]"
-            >
-              <Github className="h-3.5 w-3.5" aria-hidden="true" />
-              github.com/sahajcse
-            </a>
-            <PWAInstallButton />
+        <footer className="relative mt-auto overflow-hidden pt-8 sm:pt-9">
+          <svg
+            viewBox="0 0 1440 160"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full"
+          >
+            <path
+              d="M0,18 L680,108 L1440,26 L1440,160 L0,160 Z"
+              className="fill-[#7C3AED]/85 dark:fill-[#6D28D9]/70"
+            />
+            <path
+              d="M0,74 L760,34 L1440,98 L1440,160 L0,160 Z"
+              className="fill-[#6D28D9] dark:fill-[#4C1D95]"
+            />
+          </svg>
+          <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center justify-center gap-1.5 px-4 pb-4 pt-2 text-center text-white">
+            <div className="flex items-center gap-3 text-xs font-bold tracking-wide text-white/95">
+              <span aria-hidden="true" className="h-px w-8 bg-white/45" />
+              <span>MCQ Arena</span>
+              <span aria-hidden="true" className="h-px w-8 bg-white/45" />
+            </div>
+            <div className="flex flex-col items-center justify-center gap-1.5 text-[11px] text-white/85 sm:flex-row sm:gap-3">
+              <span>
+                Developed by <strong className="font-bold text-white">Sahaj</strong>
+              </span>
+              <span aria-hidden="true" className="hidden text-white/40 sm:inline">
+                ·
+              </span>
+              <a
+                href="https://github.com/sahajcse"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-[#EDE9FE]"
+              >
+                <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                github.com/sahajcse
+              </a>
+              <PWAInstallButton />
+            </div>
           </div>
         </footer>
       )}
@@ -1088,6 +1447,35 @@ export default function App() {
       )}
 
       {tutorialOpen && <TutorialModal onClose={handleCloseTutorial} />}
+
+      {shareModalRoom && (
+        <ShareChallengeModal
+          room={shareModalRoom}
+          onOpenRoom={(code) => {
+            setShareModalRoom(null);
+            handleOpenChallengeRoom(code);
+          }}
+          onClose={() => setShareModalRoom(null)}
+        />
+      )}
+
+      {challengeActionError && (
+        <div
+          role="alert"
+          className="fixed right-4 bottom-4 left-4 z-50 mx-auto flex max-w-md items-start gap-2.5 rounded-xl border border-blue-200 bg-white px-4 py-3 text-xs font-medium text-slate-800 shadow-lg dark:border-blue-900/60 dark:bg-[#14141A] dark:text-zinc-100"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+          <span className="flex-1 leading-relaxed">{challengeActionError}</span>
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            onClick={() => setChallengeActionError(null)}
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-zinc-800"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       <SnowEffect active={snowEnabled && !hideTopBar && !tutorialOpen} theme={theme} />
     </div>

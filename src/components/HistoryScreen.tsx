@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Trash2 } from 'lucide-react';
+import { Play, RotateCcw, Share2, Trash2, Trophy } from 'lucide-react';
 import type { ExamAttempt } from '../types';
 import { formatScore } from '../lib/examEngine';
 
@@ -7,6 +7,8 @@ interface HistoryScreenProps {
   onViewResult: (attemptId: string) => void;
   onResumeAttempt: (attemptId: string) => void;
   onRetakeExam: (examId: string) => void;
+  onChallengeExam: (examId: string) => void;
+  onOpenChallengeRoom: (challengeCode: string) => void;
   onDeleteAttempt: (attemptId: string) => void;
   onGoHome: () => void;
 }
@@ -29,6 +31,8 @@ export function HistoryScreen({
   onViewResult,
   onResumeAttempt,
   onRetakeExam,
+  onChallengeExam,
+  onOpenChallengeRoom,
   onDeleteAttempt,
   onGoHome,
 }: HistoryScreenProps) {
@@ -111,6 +115,26 @@ export function HistoryScreen({
                       >
                         Result
                       </button>
+                      {attempt.challengeCode ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenChallengeRoom(attempt.challengeCode!)}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#DDD6FE] bg-violet-50 px-2.5 text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:border-[#A855F7]/35 dark:bg-violet-950/50 dark:text-[#C4B5FD]"
+                        >
+                          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Board
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Challenge friends on ${attempt.examTitle}`}
+                          title="Challenge friends"
+                          onClick={() => onChallengeExam(attempt.examId)}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-violet-50 hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-900"
+                        >
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onRetakeExam(attempt.examId)}

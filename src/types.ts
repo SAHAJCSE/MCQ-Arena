@@ -115,6 +115,9 @@ export interface ExamAttempt {
   remainingSeconds?: number;
   result?: AttemptResult;
   status: 'in_progress' | 'completed';
+  challengeCode?: string;
+  challengeDisplayName?: string;
+  challengeSubmitted?: boolean;
 }
 
 export type AppScreen =
@@ -126,7 +129,41 @@ export type AppScreen =
   | 'confirm_submit'
   | 'results'
   | 'review'
-  | 'history';
+  | 'history'
+  | 'challenge'
+  | 'challenge_room';
+
+export interface ChallengeRoom {
+  challengeId: string;
+  title: string;
+  creatorUid: string;
+  creatorName: string;
+  questionCount: number;
+  positiveMarks: number;
+  negativeMarks: number;
+  durationSeconds: number;
+  questionOrder: OrderMode;
+  optionOrder: OrderMode;
+  status: 'active' | 'closed';
+  questions: Question[];
+  createdAtMs: number;
+  closedAtMs?: number;
+}
+
+export interface ChallengeEntry {
+  uid: string;
+  challengeId: string;
+  displayName: string;
+  obtainedMarks: number;
+  totalMarks: number;
+  percentage: number;
+  accuracy: number;
+  correctCount: number;
+  incorrectCount: number;
+  unattemptedCount: number;
+  timeTakenSeconds: number;
+  submittedAtMs: number;
+}
 
 export interface ActiveExtractionState {
   fileName: string;

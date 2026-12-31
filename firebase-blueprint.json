@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "Challenge": {
+      "title": "Challenge",
+      "description": "A shareable competitive MCQ challenge room created from an exam.",
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$",
+          "description": "6-character uppercase alphanumeric room code matching the document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the challenge exam."
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the challenge creator."
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Non-PII display nickname of the challenge creator."
+        },
+        "questionCount": {
+          "type": "number",
+          "description": "Total number of questions in the challenge (1 to 50)."
+        },
+        "positiveMarks": {
+          "type": "number",
+          "description": "Marks awarded per correct answer (0.1 to 100)."
+        },
+        "negativeMarks": {
+          "type": "number",
+          "description": "Marks deducted per incorrect answer (0 to 100)."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Time limit in seconds (0 means untimed, max 14400)."
+        },
+        "questionOrder": {
+          "type": "string",
+          "enum": ["original", "shuffled"],
+          "description": "Order mode for presenting questions."
+        },
+        "optionOrder": {
+          "type": "string",
+          "enum": ["original", "shuffled"],
+          "description": "Order mode for presenting options."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed"],
+          "description": "Lifecycle status of the challenge. Closed is terminal."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded list (1 to 50) of sanitized MCQ question objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the challenge was created."
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when the challenge was closed."
+        }
+      },
+      "required": [
+        "challengeId",
+        "title",
+        "creatorUid",
+        "creatorName",
+        "questionCount",
+        "positiveMarks",
+        "negativeMarks",
+        "durationSeconds",
+        "questionOrder",
+        "optionOrder",
+        "status",
+        "questions",
+        "createdAt"
+      ]
+    },
+    "ChallengeEntry": {
+      "title": "ChallengeEntry",
+      "description": "A single player's official submitted score entry on a challenge leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the participant, matching the document ID."
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$",
+          "description": "Parent challenge room code."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public leaderboard nickname chosen by the participant."
+        },
+        "obtainedMarks": {
+          "type": "number",
+          "description": "Net marks achieved after applying negative marking."
+        },
+        "totalMarks": {
+          "type": "number",
+          "description": "Maximum possible marks for the challenge."
+        },
+        "percentage": {
+          "type": "number",
+          "description": "Score percentage (0 to 100)."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage over attempted questions (0 to 100)."
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Number of correctly answered questions."
+        },
+        "incorrectCount": {
+          "type": "number",
+          "description": "Number of incorrectly answered questions."
+        },
+        "unattemptedCount": {
+          "type": "number",
+          "description": "Number of skipped questions."
+        },
+        "timeTakenSeconds": {
+          "type": "number",
+          "description": "Elapsed seconds taken to complete the challenge."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was submitted."
+        }
+      },
+      "required": [
+        "uid",
+        "challengeId",
+        "displayName",
+        "obtainedMarks",
+        "totalMarks",
+        "percentage",
+        "accuracy",
+        "correctCount",
+        "incorrectCount",
+        "unattemptedCount",
+        "timeTakenSeconds",
+        "submittedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/challenges/{challengeId}": {
+      "schema": {
+        "$ref": "#/entities/Challenge"
+      },
+      "description": "Shareable challenge rooms indexed by 6-character uppercase room code."
+    },
+    "/challenges/{challengeId}/entries/{uid}": {
+      "schema": {
+        "$ref": "#/entities/ChallengeEntry"
+      },
+      "description": "One official leaderboard entry per authenticated user per challenge."
+    }
+  }
+}

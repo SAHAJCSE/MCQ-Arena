@@ -11,7 +11,7 @@ interface TopBarProps {
   onToggleSnow: () => void;
   onToggleTheme: () => void;
   onOpenTutorial: () => void;
-  onNavigate: (screen: 'home' | 'history') => void;
+  onNavigate: (screen: 'home' | 'challenge' | 'history') => void;
 }
 
 export function TopBar({
@@ -35,7 +35,7 @@ export function TopBar({
           <BrandLogo variant="navbar" />
         </button>
 
-        <nav className="flex items-center gap-3 text-sm font-medium sm:gap-5">
+        <nav className="flex items-center gap-3.5 text-sm font-medium sm:gap-5">
           <button
             type="button"
             onClick={() => onNavigate('home')}
@@ -49,6 +49,18 @@ export function TopBar({
           </button>
           <button
             type="button"
+            data-tour="challenge"
+            onClick={() => onNavigate('challenge')}
+            className={`min-h-[36px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-xs transition-colors sm:text-[13px] ${
+              screen === 'challenge' || screen === 'challenge_room'
+                ? 'border-[#7C3AED] text-slate-900 dark:border-[#A855F7] dark:text-white'
+                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
+            }`}
+          >
+            Challenge
+          </button>
+          <button
+            type="button"
             data-tour="history"
             onClick={() => onNavigate('history')}
             className={`min-h-[36px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-xs tabular-nums transition-colors sm:px-1 sm:text-[13px] ${
@@ -57,7 +69,10 @@ export function TopBar({
                 : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
             }`}
           >
-            {historyCount > 0 ? `History (${historyCount})` : 'History'}
+            <span className="sm:hidden">History</span>
+            <span className="hidden sm:inline">
+              {historyCount > 0 ? `History (${historyCount})` : 'History'}
+            </span>
           </button>
         </nav>
 

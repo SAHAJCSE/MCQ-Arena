@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidChallengeCode(code) {
+      return code is string
+        && code.size() == 6
+        && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    // --- Validation Blueprints (create & update safe — no existing()/diff() inside) ---
+    function isValidChallenge(data) {
+      return data.keys().hasAll([
+          'challengeId',
+          'title',
+          'creatorUid',
+          'creatorName',
+          'questionCount',
+          'positiveMarks',
+          'negativeMarks',
+          'durationSeconds',
+          'questionOrder',
+          'optionOrder',
+          'status',
+          'questions',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'challengeId',
+          'title',
+          'creatorUid',
+          'creatorName',
+          'questionCount',
+          'positiveMarks',
+          'negativeMarks',
+          'durationSeconds',
+          'questionOrder',
+          'optionOrder',
+          'status',
+          'questions',
+          'createdAt',
+          'closedAt'
+        ])
+        && isValidChallengeCode(data.challengeId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidId(data.creatorUid)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40
+        && data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 50
+        && data.positiveMarks is number && data.positiveMarks >= 0.1 && data.positiveMarks <= 100
+        && data.negativeMarks is number && data.negativeMarks >= 0 && data.negativeMarks <= 100
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 14400
+        && (data.questionOrder == 'original' || data.questionOrder == 'shuffled')
+        && (data.optionOrder == 'original' || data.optionOrder == 'shuffled')
+        && (data.status == 'active' || data.status == 'closed')
+        && data.questions is list
+        && data.questions.size() >= 1
+        && data.questions.size() <= 50
+        && data.questions[0] is map
+        && data.questions.size() == data.questionCount
+        && data.createdAt is timestamp
+        && (!('closedAt' in data) || data.closedAt is timestamp);
+    }
+
+    function isValidEntry(data) {
+      return data.keys().hasAll([
+          'uid',
+          'challengeId',
+          'displayName',
+          'obtainedMarks',
+          'totalMarks',
+          'percentage',
+          'accuracy',
+          'correctCount',
+          'incorrectCount',
+          'unattemptedCount',
+          'timeTakenSeconds',
+          'submittedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'challengeId',
+          'displayName',
+          'obtainedMarks',
+          'totalMarks',
+          'percentage',
+          'accuracy',
+          'correctCount',
+          'incorrectCount',
+          'unattemptedCount',
+          'timeTakenSeconds',
+          'submittedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidChallengeCode(data.challengeId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.obtainedMarks is number && data.obtainedMarks >= -10000 && data.obtainedMarks <= 10000
+        && data.totalMarks is number && data.totalMarks >= 0.1 && data.totalMarks <= 10000
+        && data.percentage is number && data.percentage >= 0 && data.percentage <= 100
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 50
+        && data.incorrectCount is number && data.incorrectCount >= 0 && data.incorrectCount <= 50
+        && data.unattemptedCount is number && data.unattemptedCount >= 0 && data.unattemptedCount <= 50
+        && data.timeTakenSeconds is number && data.timeTakenSeconds >= 0 && data.timeTakenSeconds <= 86400
+        && data.submittedAt is timestamp;
+    }
+
+    function isCloseChallengeAction() {
+      return existing().status == 'active'
+        && existing().creatorUid == request.auth.uid
+        && incoming().status == 'closed'
+        && incoming().closedAt == request.time
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().challengeId == existing().challengeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedAt']);
+    }
+
+    function matchesParentScoring(parent, entry) {
+      return parent.status == 'active'
+        && (entry.correctCount + entry.incorrectCount + entry.unattemptedCount) == parent.questionCount
+        && math.abs(entry.totalMarks - (parent.questionCount * parent.positiveMarks)) < 0.05
+        && math.abs(
+             entry.obtainedMarks
+             - ((entry.correctCount * parent.positiveMarks) - (entry.incorrectCount * parent.negativeMarks))
+           ) < 0.05;
+    }
+
+    // --- Challenges Collection ---
+    match /challenges/{challengeId} {
+      allow get: if isVerifiedSignedIn() && isValidChallengeCode(challengeId);
+
+      // Creators can list only their own created challenges
+      allow list: if isVerifiedSignedIn()
+        && resource.data.creatorUid == request.auth.uid;
+
+      allow create: if isVerifiedSignedIn()
+        && isValidChallengeCode(challengeId)
+        && isValidChallenge(incoming())
+        && incoming().challengeId == challengeId
+        && incoming().creatorUid == request.auth.uid
+        && incoming().status == 'active'
+        && !('closedAt' in incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedSignedIn()
+        && isValidChallengeCode(challengeId)
+        && isValidChallenge(incoming())
+        && isCloseChallengeAction();
+
+      allow delete: if isVerifiedSignedIn()
+        && isValidChallengeCode(challengeId)
+        && existing().creatorUid == request.auth.uid;
+
+      // --- Leaderboard Entries Subcollection ---
+      match /entries/{uid} {
+        allow get: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && isValidId(uid);
+
+        allow list: if isVerifiedSignedIn()
+          && exists(/databases/$(database)/documents/challenges/$(challengeId));
+
+        allow create: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && isValidId(uid)
+          && isValidEntry(incoming())
+          && uid == request.auth.uid
+          && incoming().uid == request.auth.uid
+          && incoming().challengeId == challengeId
+          && incoming().submittedAt == request.time
+          && exists(/databases/$(database)/documents/challenges/$(challengeId))
+          && matchesParentScoring(
+               get(/databases/$(database)/documents/challenges/$(challengeId)).data,
+               incoming()
+             );
+
+        // Official submitted leaderboard scores are immutable
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

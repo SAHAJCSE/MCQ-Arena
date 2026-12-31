@@ -2,7 +2,7 @@ export const LOGO_ASSET_PATH =
   '/assets/aistudio/file_00000000728892119ee82564e3ebe0d5_97b4bcdd.png';
 
 interface BrandLogoProps {
-  variant: 'navbar' | 'main';
+  variant: 'navbar' | 'main' | 'mark';
 }
 
 export function BrandLogo({ variant }: BrandLogoProps) {
@@ -16,9 +16,21 @@ export function BrandLogo({ variant }: BrandLogoProps) {
             className="pointer-events-none absolute left-1/2 -top-[13px] h-[72px] w-[72px] max-w-none -translate-x-1/2 select-none"
           />
         </span>
-        <span className="font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
-          MCQ <span className="text-[#7C3AED] dark:text-[#A855F7]">Arena</span>
+        <span className="hidden font-display text-[15px] font-bold tracking-tight text-slate-900 sm:inline dark:text-white">
+          MCQ <span className="text-[#6D28D9] dark:text-[#A855F7]">Arena</span>
         </span>
+      </span>
+    );
+  }
+
+  if (variant === 'mark') {
+    return (
+      <span className="relative mx-auto inline-flex h-[74px] w-[86px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_-12px_rgba(109,40,217,0.35)] dark:ring-1 dark:ring-white/10">
+        <img
+          src={LOGO_ASSET_PATH}
+          alt="MCQ Arena"
+          className="pointer-events-none absolute left-1/2 -top-[30px] h-[164px] w-[164px] max-w-none -translate-x-1/2 select-none"
+        />
       </span>
     );
   }
