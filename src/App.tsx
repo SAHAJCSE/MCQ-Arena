@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Github } from 'lucide-react';
 import type {
   ActiveExtractionState,
   AppScreen,
@@ -14,20 +15,26 @@ import {
   markDuplicateQuestions,
 } from './lib/examEngine';
 import { parseCsvMcqs, parseStructuredTextMcqs } from './lib/localParser';
+import { extractDocxTextOffline, extractPdfTextOffline } from './lib/offlineExtractor';
 import { buildSamplePack } from './lib/sampleData';
 import {
+  loadSnowEnabled,
   loadStore,
   loadTheme,
   loadTutorialSeen,
   saveAttempts,
   saveDocuments,
   saveExams,
+  saveSnowEnabled,
   saveTheme,
   saveTutorialSeen,
   type ThemeMode,
 } from './lib/storage';
+import { useOnlineStatus } from './hooks/usePWA';
 import { TopBar } from './components/TopBar';
 import { TutorialModal } from './components/TutorialModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { SnowEffect } from './components/SnowEffect';
 import { HomeScreen } from './components/HomeScreen';
 import { ProcessingScreen } from './components/ProcessingScreen';
 import { ExtractionPreviewScreen } from './components/ExtractionPreviewScreen';
@@ -102,6 +109,8 @@ export default function App() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => !loadTutorialSeen());
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => loadSnowEnabled());
+  const isOnline = useOnlineStatus();
 
   // Active workspace draft (extracted questions waiting to be reviewed/configured)
   const [activeDoc, setActiveDoc] = useState<SourceDocument | null>(null);
@@ -154,9 +163,22 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const handleToggleSnow = useCallback(() => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      saveSnowEnabled(next);
+      return next;
+    });
+  }, []);
+
   const handleCloseTutorial = useCallback(() => {
     saveTutorialSeen(true);
     setTutorialOpen(false);
+  }, []);
+
+  const handleOpenTutorial = useCallback(() => {
+    setScreen('home');
+    setTutorialOpen(true);
   }, []);
 
   const activeExam = useMemo(
@@ -393,14 +415,15 @@ export default function App() {
     const displayName =
       files.length === 1 ? files[0].name : `${files.length} uploaded files`;
     const allLocalText = files.every((f) => /\.(txt|csv)$/i.test(f.name));
+    let usedAi = false;
 
     setScreen('processing');
     setProcessingState({
       fileName: displayName,
       fileType: inferMimeType(files[0]),
       progress: 18,
-      stageLabel: allLocalText ? 'Reading text locally' : 'Converting PDF to text',
-      method: allLocalText ? 'local' : 'ai',
+      stageLabel: allLocalText ? 'Reading text locally' : 'Extracting text on your device',
+      method: 'local',
     });
 
     const combinedQuestions: Question[] = [];
@@ -416,7 +439,7 @@ export default function App() {
         setProcessingState((prev) => ({
           ...prev,
           progress: stepStart,
-          stageLabel: `Converting ${file.name} (${i + 1}/${files.length})`,
+          stageLabel: `Reading ${file.name} (${i + 1}/${files.length})`,
         }));
 
         if (lower.endsWith('.txt') || lower.endsWith('.csv')) {
@@ -435,7 +458,114 @@ export default function App() {
               `No structured MCQs matched in "${file.name}". Check the Extracted text tab or add questions manually.`
             );
           }
+        } else if (lower.endsWith('.pdf') || lower.endsWith('.docx')) {
+          let localText = '';
+          try {
+            localText = lower.endsWith('.pdf')
+              ? await extractPdfTextOffline(file)
+              : await extractDocxTextOffline(file);
+          } catch {
+            localText = '';
+          }
+
+          if (localText.trim()) {
+            const localQs = parseStructuredTextMcqs(localText, `doc_${Date.now()}_${i}`);
+            const hasCompleteMcq = localQs.some((q) => q.options.length >= 2);
+            if (hasCompleteMcq) {
+              combinedTextParts.push(localText.trim());
+              combinedQuestions.push(...localQs);
+              continue;
+            }
+            // Offline mode: return extracted raw text instead of failing
+            if (!navigator.onLine) {
+              combinedTextParts.push(localText.trim());
+              if (localQs.length > 0) {
+                combinedQuestions.push(...localQs);
+              }
+              combinedWarnings.push(
+                `Extracted text offline from "${file.name}". No complete numbered MCQs matched automatically — view the Extracted text tab or add options manually.`
+              );
+              continue;
+            }
+          } else if (!navigator.onLine) {
+            throw new Error(
+              `"${file.name}" appears to be scanned or image-based. Connect to the internet for smart extraction, or upload a text-based PDF/DOCX/TXT.`
+            );
+          }
+
+          // Fall back seamlessly to server-side AI extraction when online
+          usedAi = true;
+          setProcessingState((prev) => ({
+            ...prev,
+            method: 'ai',
+            stageLabel: `Smart extracting ${file.name} (${i + 1}/${files.length})`,
+          }));
+
+          const base64Data = await readFileAsBase64(file);
+          const mimeType = inferMimeType(file);
+          const controller = new AbortController();
+          const timeoutId = window.setTimeout(() => controller.abort(), 90000);
+
+          let response: Response;
+          try {
+            response = await fetch('/api/extract', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fileName: file.name,
+                mimeType,
+                base64Data,
+              }),
+              signal: controller.signal,
+            });
+          } finally {
+            window.clearTimeout(timeoutId);
+          }
+
+          const payload = (await response.json().catch(() => ({}))) as {
+            sourceDocumentId?: string;
+            extractedText?: string;
+            questions?: Question[];
+            warnings?: string[];
+            error?: string;
+          };
+
+          if (!response.ok || !payload.questions) {
+            if (localText.trim()) {
+              combinedTextParts.push(localText.trim());
+              combinedWarnings.push(
+                `Smart extraction was unavailable, so offline text from "${file.name}" was kept.`
+              );
+              continue;
+            }
+            throw new Error(
+              payload.error || `Could not extract questions from "${file.name}".`
+            );
+          }
+
+          if (payload.extractedText?.trim()) {
+            combinedTextParts.push(payload.extractedText.trim());
+          } else if (localText.trim()) {
+            combinedTextParts.push(localText.trim());
+          }
+          combinedQuestions.push(...payload.questions);
+          if (payload.warnings) {
+            combinedWarnings.push(...payload.warnings);
+          }
         } else {
+          // Images require server-side vision OCR
+          if (!navigator.onLine) {
+            throw new Error(
+              `Image extraction for "${file.name}" needs an internet connection. Text PDFs, DOCX, TXT, CSV, and pasted notes work offline.`
+            );
+          }
+          usedAi = true;
+          setProcessingState((prev) => ({
+            ...prev,
+            method: 'ai',
+            stageLabel: `Reading image ${file.name} (${i + 1}/${files.length})`,
+          }));
+
           const base64Data = await readFileAsBase64(file);
           const mimeType = inferMimeType(file);
           const controller = new AbortController();
@@ -491,7 +621,7 @@ export default function App() {
         processingStatus: 'ready',
         extractedQuestionCount: finalQuestions.length,
         extractedText: combinedTextParts.join('\n\n---\n\n') || undefined,
-        extractionMethod: allLocalText ? 'local' : 'ai',
+        extractionMethod: usedAi ? 'ai' : 'local',
         createdAt: new Date().toISOString(),
       };
 
@@ -773,9 +903,11 @@ export default function App() {
           screen={screen}
           historyCount={attempts.length}
           theme={theme}
+          snowEnabled={snowEnabled}
+          onToggleSnow={handleToggleSnow}
           onNavigate={(target) => setScreen(target)}
           onToggleTheme={handleToggleTheme}
-          onOpenTutorial={() => setTutorialOpen(true)}
+          onOpenTutorial={handleOpenTutorial}
         />
       )}
 
@@ -785,6 +917,7 @@ export default function App() {
           attempts={attempts}
           interruptedAttempt={interruptedAttempt}
           pasteModalOpen={pasteModalOpen}
+          isOnline={isOnline}
           onOpenPaste={() => setPasteModalOpen(true)}
           onClosePaste={() => setPasteModalOpen(false)}
           onFileSelected={(files) => {
@@ -923,8 +1056,26 @@ export default function App() {
       )}
 
       {!hideTopBar && (
-        <footer className="border-t border-slate-200 px-4 py-4 text-center text-xs text-slate-500 dark:border-zinc-800 dark:text-zinc-500">
-          MCQ Arena · Developed by Sahaj
+        <footer className="border-t border-slate-200 px-4 py-4 dark:border-zinc-800">
+          <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-2 text-center text-xs text-slate-500 sm:flex-row sm:gap-3 dark:text-zinc-400">
+            <span>
+              MCQ Arena · Developed by{' '}
+              <strong className="font-bold text-slate-900 dark:text-white">Sahaj</strong>
+            </span>
+            <span aria-hidden="true" className="hidden text-slate-300 sm:inline dark:text-zinc-700">
+              ·
+            </span>
+            <a
+              href="https://github.com/sahajcse"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-slate-900 transition-colors hover:text-[#7C3AED] dark:text-zinc-100 dark:hover:text-[#C4B5FD]"
+            >
+              <Github className="h-3.5 w-3.5" aria-hidden="true" />
+              github.com/sahajcse
+            </a>
+            <PWAInstallButton />
+          </div>
         </footer>
       )}
 
@@ -937,6 +1088,8 @@ export default function App() {
       )}
 
       {tutorialOpen && <TutorialModal onClose={handleCloseTutorial} />}
+
+      <SnowEffect active={snowEnabled && !hideTopBar && !tutorialOpen} theme={theme} />
     </div>
   );
 }

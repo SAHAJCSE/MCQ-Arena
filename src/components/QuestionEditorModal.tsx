@@ -114,7 +114,7 @@ export function QuestionEditorModal({
       aria-labelledby="question-editor-title"
       className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="animate-panel-in max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-xl border border-slate-200 bg-white p-6 sm:rounded-xl dark:border-zinc-800 dark:bg-[#14141A]">
+      <div className="animate-panel-in max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-xl border border-slate-200 bg-white p-6 shadow-xl sm:rounded-xl dark:border-zinc-800 dark:bg-[#14141A]">
         <div className="flex items-start justify-between gap-4">
           <h2
             id="question-editor-title"
@@ -137,7 +137,7 @@ export function QuestionEditorModal({
             <span className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
               Question type
             </span>
-            <div className="mt-1.5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-zinc-700 dark:bg-[#0B0B0F]">
+            <div className="mt-1.5 inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-zinc-700 dark:bg-[#0B0B0F]">
               {(
                 [
                   { id: 'single', label: 'Single choice' },
@@ -149,9 +149,9 @@ export function QuestionEditorModal({
                   key={item.id}
                   type="button"
                   onClick={() => handleTypeChange(item.id)}
-                  className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors ${
                     questionType === item.id
-                      ? 'bg-white text-[#7C3AED] border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#C084FC]'
+                      ? 'bg-white text-[#7C3AED] shadow-xs dark:bg-zinc-800 dark:text-[#C084FC]'
                       : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
                   }`}
                 >
@@ -177,7 +177,7 @@ export function QuestionEditorModal({
                 setError(null);
               }}
               placeholder="Write the full question..."
-              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
+              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
             />
           </div>
 
@@ -214,8 +214,8 @@ export function QuestionEditorModal({
                       aria-pressed={isSelected}
                       className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-colors active:scale-[0.95] ${
                         isSelected
-                          ? 'border-[#7C3AED] bg-[#7C3AED] text-white dark:border-[#A855F7] dark:bg-[#9333EA]'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#7C3AED] hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-400 dark:hover:border-[#A855F7]'
+                          ? 'border-[#7C3AED] bg-[#7C3AED] text-white dark:border-[#9333EA] dark:bg-[#9333EA]'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-[#C4B5FD] hover:bg-violet-50 hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-400 dark:hover:bg-zinc-800'
                       }`}
                     >
                       {isSelected ? <Check className="h-4 w-4" /> : letter}
@@ -236,7 +236,7 @@ export function QuestionEditorModal({
                         setError(null);
                       }}
                       placeholder={`Option ${letter}`}
-                      className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none read-only:opacity-80 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500"
+                      className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none read-only:opacity-80 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
                     />
 
                     {questionType !== 'boolean' && options.length > 2 && (
@@ -244,7 +244,7 @@ export function QuestionEditorModal({
                         type="button"
                         aria-label={`Remove option ${letter}`}
                         onClick={() => handleRemoveOption(opt.id)}
-                        className="inline-flex h-10 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-white"
+                        className="inline-flex h-10 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-white"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -268,7 +268,7 @@ export function QuestionEditorModal({
               value={explanation}
               onChange={(e) => setExplanation(e.target.value)}
               placeholder="Optional explanation..."
-              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500"
+              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-white dark:placeholder-zinc-500 dark:focus:border-[#A855F7]"
             />
           </div>
 
@@ -278,11 +278,11 @@ export function QuestionEditorModal({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-zinc-800">
+          <div className="flex items-center justify-end gap-2 pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               Cancel
             </button>

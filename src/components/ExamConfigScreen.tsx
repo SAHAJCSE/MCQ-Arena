@@ -130,7 +130,7 @@ export function ExamConfigScreen({
       : '—';
 
   const inputClass =
-    'mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-[#9333EA]';
+    'mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#7C3AED] focus:outline-none dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-[#A855F7]';
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8 sm:px-6">
@@ -154,7 +154,7 @@ export function ExamConfigScreen({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]">
+          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]">
             <div>
               <label
                 htmlFor="exam-title"
@@ -254,7 +254,7 @@ export function ExamConfigScreen({
                     className={`min-h-[36px] rounded-lg border px-3 font-mono text-xs font-semibold tabular-nums transition-colors active:scale-[0.98] ${
                       active
                         ? 'border-[#7C3AED] bg-[#7C3AED] text-white dark:border-[#9333EA] dark:bg-[#9333EA]'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#7C3AED] hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-[#9333EA] dark:hover:text-[#C4B5FD]'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-[#C4B5FD] hover:bg-violet-50 hover:text-[#7C3AED] dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-[#C4B5FD]'
                     }`}
                   >
                     {preset.label}
@@ -279,13 +279,13 @@ export function ExamConfigScreen({
             )}
           </div>
 
-          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]">
+          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <span className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
                   Questions order
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-zinc-800 dark:bg-[#0B0B0F]">
+                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-zinc-700 dark:bg-[#0B0B0F]">
                   {(['original', 'shuffled'] as const).map((mode) => (
                     <button
                       key={mode}
@@ -293,8 +293,8 @@ export function ExamConfigScreen({
                       onClick={() => setQuestionOrder(mode)}
                       className={`min-h-[36px] rounded-md text-xs font-semibold capitalize transition-colors ${
                         questionOrder === mode
-                          ? 'bg-white text-[#7C3AED] border border-slate-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#C4B5FD]'
-                          : 'border border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'bg-white text-[#7C3AED] shadow-xs dark:bg-zinc-800 dark:text-[#C4B5FD]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
                       {mode}
@@ -307,7 +307,7 @@ export function ExamConfigScreen({
                 <span className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
                   Options order
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-zinc-800 dark:bg-[#0B0B0F]">
+                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-zinc-700 dark:bg-[#0B0B0F]">
                   {(['original', 'shuffled'] as const).map((mode) => (
                     <button
                       key={mode}
@@ -315,8 +315,8 @@ export function ExamConfigScreen({
                       onClick={() => setOptionOrder(mode)}
                       className={`min-h-[36px] rounded-md text-xs font-semibold capitalize transition-colors ${
                         optionOrder === mode
-                          ? 'bg-white text-[#2563EB] border border-slate-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#60A5FA]'
-                          : 'border border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'bg-white text-[#2563EB] shadow-xs dark:bg-zinc-800 dark:text-[#60A5FA]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
                       {mode}
@@ -329,7 +329,7 @@ export function ExamConfigScreen({
                 <span className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
                   Exam mode
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-zinc-800 dark:bg-[#0B0B0F]">
+                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-zinc-700 dark:bg-[#0B0B0F]">
                   {(
                     [
                       { id: 'practice', label: 'Practice' },
@@ -342,8 +342,8 @@ export function ExamConfigScreen({
                       onClick={() => setExamMode(mode.id)}
                       className={`min-h-[36px] rounded-md text-xs font-semibold transition-colors ${
                         examMode === mode.id
-                          ? 'bg-white text-[#7C3AED] border border-slate-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#C4B5FD]'
-                          : 'border border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'bg-white text-[#7C3AED] shadow-xs dark:bg-zinc-800 dark:text-[#C4B5FD]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
                       {mode.label}
@@ -356,7 +356,7 @@ export function ExamConfigScreen({
                 <span className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
                   Show answers
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-zinc-800 dark:bg-[#0B0B0F]">
+                <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-zinc-700 dark:bg-[#0B0B0F]">
                   {(
                     [
                       { id: 'after_submission', label: 'After submit' },
@@ -367,10 +367,10 @@ export function ExamConfigScreen({
                       key={mode.id}
                       type="button"
                       onClick={() => setAnswerVisibility(mode.id)}
-                      className={`min-h-[36px] rounded-md px-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      className={`min-h-[36px] whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors ${
                         answerVisibility === mode.id
-                          ? 'bg-white text-[#2563EB] border border-slate-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-[#60A5FA]'
-                          : 'border border-transparent text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'bg-white text-[#2563EB] shadow-xs dark:bg-zinc-800 dark:text-[#60A5FA]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
                       {mode.label}
@@ -380,7 +380,7 @@ export function ExamConfigScreen({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-4 dark:border-zinc-800">
+            <div className="flex items-center justify-between gap-4 border-t border-slate-200/70 pt-4 dark:border-zinc-800">
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Timer</p>
                 <p className="text-xs text-slate-500 dark:text-zinc-400">
@@ -392,14 +392,14 @@ export function ExamConfigScreen({
                 role="switch"
                 aria-checked={timerEnabled}
                 onClick={() => setTimerEnabled((v) => !v)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                   timerEnabled
-                    ? 'border-[#7C3AED] bg-[#7C3AED] dark:border-[#9333EA] dark:bg-[#9333EA]'
-                    : 'border-slate-300 bg-slate-200 dark:border-zinc-700 dark:bg-zinc-800'
+                    ? 'bg-[#7C3AED] dark:bg-[#9333EA]'
+                    : 'bg-slate-300 dark:bg-zinc-700'
                 }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
                     timerEnabled ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -431,7 +431,7 @@ export function ExamConfigScreen({
           {validationError && (
             <p
               role="alert"
-              className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-medium text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200"
+              className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-medium text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200"
             >
               {validationError}
             </p>

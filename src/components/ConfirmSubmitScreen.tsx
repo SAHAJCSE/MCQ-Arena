@@ -20,8 +20,8 @@ export function ConfirmSubmitScreen({
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center px-4 py-12 sm:px-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-7 dark:border-zinc-800 dark:bg-[#13131A]">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-[#7C3AED] dark:border-violet-900/60 dark:bg-violet-950/40 dark:text-[#C4B5FD]">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7 dark:border-zinc-800 dark:bg-[#13131A]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-[#7C3AED] dark:border-violet-900/60 dark:bg-violet-950/50 dark:text-[#C4B5FD]">
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
@@ -29,7 +29,7 @@ export function ConfirmSubmitScreen({
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{attempt.examTitle}</p>
 
-        <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-200 py-5 text-center dark:border-zinc-800">
+        <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-200/80 py-5 text-center dark:border-zinc-800">
           <div>
             <dt className="text-xs text-slate-500 dark:text-zinc-400">Total</dt>
             <dd className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-zinc-100">

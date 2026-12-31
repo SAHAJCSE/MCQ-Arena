@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Check } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Check, Timer, X } from 'lucide-react';
 import type { ExamAttempt, Question } from '../types';
 import { formatDuration } from '../lib/examEngine';
 
@@ -14,6 +14,9 @@ interface ExamScreenProps {
   onSubmitAnswer: () => void;
   onExitExam: () => void;
 }
+
+const TIMER_RING_RADIUS = 10;
+const TIMER_RING_CIRC = 2 * Math.PI * TIMER_RING_RADIUS;
 
 /**
  * Minimal, centered, distraction-free examination screen (White + Blue + Violet, Light/Dark).
@@ -34,6 +37,65 @@ export function ExamScreen({
   const currentNum = attempt.currentIndex + 1;
   const totalNum = attempt.questionIds.length;
   const progressFraction = totalNum > 0 ? currentNum / totalNum : 0;
+
+  const totalDuration = attempt.configSnapshot.durationSeconds ?? 0;
+  const timeFraction = useMemo(() => {
+    if (remainingSeconds === undefined) return 1;
+    if (totalDuration > 0) return Math.max(0, Math.min(1, remainingSeconds / totalDuration));
+    return 1;
+  }, [remainingSeconds, totalDuration]);
+
+  const timerLevel: 'normal' | 'warning' | 'critical' = useMemo(() => {
+    if (remainingSeconds === undefined) return 'normal';
+    if (remainingSeconds <= 30) return 'critical';
+    if (remainingSeconds <= 120 || (totalDuration > 0 && timeFraction <= 0.25)) {
+      return 'warning';
+    }
+    return 'normal';
+  }, [remainingSeconds, totalDuration, timeFraction]);
+
+  // Trigger non-blocking low-time inline alerts when crossing key thresholds
+  const [activeTimeAlert, setActiveTimeAlert] = useState<{
+    id: string;
+    level: 'warning' | 'critical';
+    message: string;
+  } | null>(null);
+  const shownAlertIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    shownAlertIdsRef.current.clear();
+    setActiveTimeAlert(null);
+  }, [attempt.id]);
+
+  useEffect(() => {
+    if (remainingSeconds === undefined || remainingSeconds <= 0) return;
+
+    let candidate: { id: string; level: 'warning' | 'critical'; message: string } | null = null;
+    if (remainingSeconds <= 30) {
+      candidate = {
+        id: 'crit_30',
+        level: 'critical',
+        message: 'Less than 30 seconds left! Exam submits automatically at 00:00.',
+      };
+    } else if (remainingSeconds <= 60) {
+      candidate = {
+        id: 'warn_60',
+        level: 'warning',
+        message: '1 minute left — finalize your remaining answers.',
+      };
+    } else if (remainingSeconds <= 120 && totalDuration > 180) {
+      candidate = {
+        id: 'warn_120',
+        level: 'warning',
+        message: '2 minutes remaining — keep a steady pace.',
+      };
+    }
+
+    if (candidate && !shownAlertIdsRef.current.has(candidate.id)) {
+      shownAlertIdsRef.current.add(candidate.id);
+      setActiveTimeAlert(candidate);
+    }
+  }, [remainingSeconds, totalDuration]);
 
   useEffect(() => {
     submittingRef.current = false;
@@ -70,22 +132,69 @@ export function ExamScreen({
     .map((opt, idx) => (selectedOptionIds.includes(opt.id) ? String.fromCharCode(65 + idx) : null))
     .filter((l): l is string => Boolean(l));
 
+  const ringStroke =
+    timerLevel === 'critical'
+      ? '#E11D48'
+      : timerLevel === 'warning'
+        ? '#D97706'
+        : '#2563EB';
+
   return (
     <div className="flex min-h-[100dvh] flex-col bg-white text-slate-900 dark:bg-[#0B0B0F] dark:text-zinc-100">
       <header className="border-b border-slate-200 px-4 py-3.5 sm:px-6 dark:border-zinc-800">
         <div className="mx-auto max-w-xl">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-3">
             <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-zinc-100">
               {attempt.examTitle}
             </h1>
             <div className="flex shrink-0 items-center gap-3">
               {remainingSeconds !== undefined && (
-                <span
-                  aria-label="Time remaining"
-                  className="font-mono text-xs font-semibold text-[#2563EB] tabular-nums dark:text-[#60A5FA]"
+                <div
+                  role="timer"
+                  aria-live="off"
+                  aria-label={`Time remaining: ${formatDuration(remainingSeconds)}`}
+                  className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1 transition-colors ${
+                    timerLevel === 'critical'
+                      ? 'animate-timer-crit text-rose-700 dark:text-rose-300'
+                      : timerLevel === 'warning'
+                        ? 'animate-timer-warn text-amber-800 dark:text-amber-300'
+                        : 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/50 dark:text-[#60A5FA]'
+                  }`}
                 >
-                  {formatDuration(remainingSeconds)}
-                </span>
+                  <div className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+                    <svg
+                      className="absolute inset-0 h-6 w-6 -rotate-90"
+                      viewBox="0 0 26 26"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="13"
+                        cy="13"
+                        r={TIMER_RING_RADIUS}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeOpacity="0.2"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx="13"
+                        cy="13"
+                        r={TIMER_RING_RADIUS}
+                        fill="none"
+                        stroke={ringStroke}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeDasharray={TIMER_RING_CIRC}
+                        strokeDashoffset={TIMER_RING_CIRC * (1 - timeFraction)}
+                        className="transition-[stroke-dashoffset,stroke] duration-700 ease-linear"
+                      />
+                    </svg>
+                    <Timer className="h-3 w-3" aria-hidden="true" />
+                  </div>
+                  <span className="font-mono text-xs font-bold tracking-tight tabular-nums sm:text-[13px]">
+                    {formatDuration(remainingSeconds)}
+                  </span>
+                </div>
               )}
               <span
                 aria-label={`Question ${currentNum} of ${totalNum}`}
@@ -109,6 +218,35 @@ export function ExamScreen({
               style={{ transform: `scaleX(${progressFraction})` }}
             />
           </div>
+
+          {activeTimeAlert && (
+            <div
+              role="alert"
+              className={`animate-alert-slide mt-3 flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
+                activeTimeAlert.level === 'critical'
+                  ? 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200'
+                  : 'bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle
+                  className={`h-4 w-4 shrink-0 ${
+                    activeTimeAlert.level === 'critical' ? 'animate-pulse text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                {activeTimeAlert.message}
+              </span>
+              <button
+                type="button"
+                aria-label="Dismiss time alert"
+                onClick={() => setActiveTimeAlert(null)}
+                className="shrink-0 p-0.5 opacity-75 transition-opacity hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

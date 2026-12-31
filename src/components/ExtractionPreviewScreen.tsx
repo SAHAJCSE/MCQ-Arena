@@ -78,7 +78,7 @@ export function ExtractionPreviewScreen({
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 pb-24 sm:px-6">
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <button
             type="button"
@@ -98,11 +98,11 @@ export function ExtractionPreviewScreen({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onAddQuestion}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-zinc-700 dark:bg-transparent dark:text-[#60A5FA] dark:hover:bg-[#3B82F6]/10 whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#BFDBFE] bg-blue-50 px-3.5 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 dark:border-[#3B82F6]/40 dark:bg-[#3B82F6]/15 dark:text-[#60A5FA] dark:hover:bg-[#3B82F6]/25"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add
@@ -111,7 +111,7 @@ export function ExtractionPreviewScreen({
             type="button"
             onClick={onContinue}
             disabled={stats.withAnswers === 0}
-            className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#7C3AED] px-4 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-[#9333EA] dark:hover:bg-[#7E22CE] dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 whitespace-nowrap"
+            className="hidden min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#7C3AED] px-4 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:inline-flex dark:bg-[#9333EA] dark:hover:bg-[#7E22CE] dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
           >
             Configure exam
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function ExtractionPreviewScreen({
       {warnings.length > 0 && (
         <div
           role="status"
-          className="mt-5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-sm text-[#1E3A8A] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/10 dark:text-[#BFDBFE]"
+          className="mt-5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-sm text-[#1E3A8A] dark:border-[#3B82F6]/35 dark:bg-[#3B82F6]/15 dark:text-[#BFDBFE]"
         >
           {warnings.map((w, i) => (
             <p key={i}>{w}</p>
@@ -198,7 +198,7 @@ export function ExtractionPreviewScreen({
 
       {viewTab === 'text' ? (
         <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#14141A]">
-          <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-3 dark:border-zinc-800">
+          <div className="flex items-center justify-between gap-4 pb-3">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Converted plain text
             </h2>
@@ -206,7 +206,7 @@ export function ExtractionPreviewScreen({
               <button
                 type="button"
                 onClick={() => void handleCopyText()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-zinc-700 dark:bg-transparent dark:text-[#60A5FA] dark:hover:bg-[#3B82F6]/10"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-white px-3 text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-[#3B82F6]/40 dark:bg-[#0B0B0F] dark:text-[#60A5FA] dark:hover:bg-[#3B82F6]/15"
               >
                 {copied ? (
                   <>
@@ -223,7 +223,7 @@ export function ExtractionPreviewScreen({
             )}
           </div>
           {sourceDoc?.extractedText ? (
-            <pre className="mt-4 max-h-[60dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-900 dark:border-zinc-800 dark:bg-[#0B0B0F] dark:text-zinc-200">
+            <pre className="mt-2 max-h-[60dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-900 dark:border-zinc-800 dark:bg-[#0B0B0F] dark:text-zinc-200">
               {sourceDoc.extractedText}
             </pre>
           ) : (
@@ -257,7 +257,7 @@ export function ExtractionPreviewScreen({
             return (
               <li
                 key={q.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#14141A]"
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-[#14141A]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums dark:text-zinc-400">
@@ -292,12 +292,12 @@ export function ExtractionPreviewScreen({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex shrink-0 items-center gap-1">
                     {!isVerified && q.correctOptionIds.length > 0 && q.options.length >= 2 && (
                       <button
                         type="button"
                         onClick={() => onVerifyQuestion(q.id)}
-                        className="min-h-[32px] rounded-md px-2.5 text-xs font-semibold text-[#7C3AED] hover:bg-[#F5F3FF] dark:text-[#C084FC] dark:hover:bg-[#A855F7]/10"
+                        className="min-h-[32px] rounded-md px-2.5 text-xs font-semibold text-[#7C3AED] hover:bg-[#EDE9FE] dark:text-[#C084FC] dark:hover:bg-[#A855F7]/15"
                       >
                         Verify
                       </button>
@@ -340,7 +340,7 @@ export function ExtractionPreviewScreen({
                         key={opt.id}
                         className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm ${
                           isCorrect
-                            ? 'border-[#7C3AED]/45 bg-[#F5F3FF] font-medium text-slate-900 dark:border-[#A855F7]/50 dark:bg-[#A855F7]/10 dark:text-white'
+                            ? 'border-[#C4B5FD] bg-[#EDE9FE] font-medium text-slate-900 dark:border-[#A855F7]/45 dark:bg-[#A855F7]/20 dark:text-white'
                             : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-zinc-800 dark:bg-[#0B0B0F] dark:text-zinc-400'
                         }`}
                       >

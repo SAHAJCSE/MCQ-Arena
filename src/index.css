@@ -97,6 +97,97 @@
   animation: backdropIn 180ms ease-out both;
 }
 
+/* Exam timer urgency animations */
+@keyframes timerWarnPulse {
+  0%, 100% {
+    transform: scale(1);
+    background-color: rgba(245, 158, 11, 0.12);
+  }
+  50% {
+    transform: scale(1.03);
+    background-color: rgba(245, 158, 11, 0.24);
+  }
+}
+
+@keyframes timerCritPulse {
+  0%, 100% {
+    transform: scale(1);
+    background-color: rgba(225, 29, 72, 0.14);
+  }
+  50% {
+    transform: scale(1.055);
+    background-color: rgba(225, 29, 72, 0.3);
+  }
+}
+
+@keyframes timerAlertSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loaderShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes cardTapPop {
+  0% {
+    transform: scale(0.95);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cookieBounce {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.16) rotate(-10deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(6deg);
+  }
+}
+
+.animate-timer-warn {
+  animation: timerWarnPulse 1.6s ease-in-out infinite;
+}
+
+.animate-timer-crit {
+  animation: timerCritPulse 0.85s ease-in-out infinite;
+}
+
+.animate-alert-slide {
+  animation: timerAlertSlide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-loader-shimmer {
+  animation: loaderShimmer 1.5s linear infinite;
+}
+
+.animate-card-pop {
+  animation: cardTapPop 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-cookie-bounce {
+  animation: cookieBounce 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

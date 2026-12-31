@@ -43,7 +43,7 @@ export function HistoryScreen({
           Exam history
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-          Saved locally so every retake stays recorded.
+          No login required · All exam records are saved locally on your device and work offline.
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export function HistoryScreen({
             return (
               <li
                 key={attempt.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-[#13131A]"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-[#13131A]"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
@@ -107,7 +107,7 @@ export function HistoryScreen({
                       <button
                         type="button"
                         onClick={() => onViewResult(attempt.id)}
-                        className="min-h-[36px] rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-[#60A5FA] dark:hover:bg-blue-950/70"
+                        className="min-h-[36px] rounded-lg border border-[#BFDBFE] bg-blue-50 px-3 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-[#60A5FA] dark:hover:bg-blue-950/80"
                       >
                         Result
                       </button>

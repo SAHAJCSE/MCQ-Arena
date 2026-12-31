@@ -44,7 +44,7 @@ export function AnswerReviewScreen({
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 pb-16 sm:px-6">
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <button
             type="button"
@@ -66,7 +66,7 @@ export function AnswerReviewScreen({
         <button
           type="button"
           onClick={onRetakeExam}
-          className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-[#60A5FA] dark:hover:bg-blue-950/70"
+          className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-blue-50 px-4 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-[#60A5FA] dark:hover:bg-blue-950/80"
         >
           Retake exam
         </button>
@@ -118,7 +118,7 @@ export function AnswerReviewScreen({
             return (
               <li
                 key={question.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]"
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-zinc-800 dark:bg-[#13131A]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
@@ -180,17 +180,17 @@ export function AnswerReviewScreen({
 
                     if (isCorrect && isSelected) {
                       borderClass =
-                        'border-[#7C3AED] bg-violet-50 text-slate-900 font-medium dark:border-[#9333EA] dark:bg-violet-950/35 dark:text-zinc-100';
+                        'border-[#C4B5FD] bg-violet-50 text-slate-900 font-medium dark:border-[#A855F7]/45 dark:bg-violet-950/45 dark:text-zinc-100';
                       badgeLabel = 'Your answer · Correct';
                       badgeColor = 'text-[#7C3AED] dark:text-[#C4B5FD]';
                     } else if (isCorrect) {
                       borderClass =
-                        'border-violet-300 bg-violet-50/70 text-slate-900 font-medium dark:border-violet-800 dark:bg-violet-950/25 dark:text-zinc-100';
+                        'border-[#DDD6FE] bg-violet-50/60 text-slate-900 font-medium dark:border-[#A855F7]/30 dark:bg-violet-950/30 dark:text-zinc-100';
                       badgeLabel = 'Correct answer';
                       badgeColor = 'text-[#7C3AED] dark:text-[#C4B5FD]';
                     } else if (isSelected) {
                       borderClass =
-                        'border-[#2563EB] bg-blue-50 text-slate-900 font-medium dark:border-blue-600 dark:bg-blue-950/35 dark:text-zinc-100';
+                        'border-[#BFDBFE] bg-blue-50 text-slate-900 font-medium dark:border-blue-800/60 dark:bg-blue-950/45 dark:text-zinc-100';
                       badgeLabel = 'Your answer';
                       badgeColor = 'text-[#2563EB] dark:text-[#60A5FA]';
                     }

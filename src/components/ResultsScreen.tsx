@@ -24,7 +24,7 @@ export function ResultsScreen({
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-7 dark:border-zinc-800 dark:bg-[#13131A]">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7 dark:border-zinc-800 dark:bg-[#13131A]">
         <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">Exam result</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
           {attempt.examTitle}
@@ -58,7 +58,7 @@ export function ResultsScreen({
         </div>
 
         <dl className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-lg border border-violet-200 bg-violet-50 p-3.5 dark:border-violet-900/60 dark:bg-violet-950/35">
+          <div className="rounded-lg border border-violet-200 bg-violet-50 p-3.5 dark:border-violet-900/50 dark:bg-violet-950/35">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               Correct
@@ -68,7 +68,7 @@ export function ResultsScreen({
             </dd>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/35">
+          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 dark:border-blue-900/50 dark:bg-blue-950/35">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
               <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
               Incorrect
@@ -106,7 +106,7 @@ export function ResultsScreen({
           <button
             type="button"
             onClick={onRetakeExam}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 active:scale-[0.99] dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-[#60A5FA] dark:hover:bg-blue-950/70"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#BFDBFE] bg-blue-50 px-5 text-sm font-semibold text-[#2563EB] transition-colors hover:bg-blue-100 active:scale-[0.99] dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-[#60A5FA] dark:hover:bg-blue-950/80"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Retake exam

@@ -6,9 +6,20 @@ const STORAGE_KEYS = {
   attempts: 'mcq_arena_v1_attempts',
   theme: 'mcq_arena_v1_theme',
   tutorialSeen: 'mcq_arena_v1_tutorial_seen',
+  snow: 'mcq_arena_v1_snow',
+  cookiesPref: 'mcq_arena_v1_cookies_pref',
+  cookieCount: 'mcq_arena_v1_cookie_count',
+  feedback: 'mcq_arena_v1_feedback',
 } as const;
 
 export type ThemeMode = 'light' | 'dark';
+export type CookiePreference = 'accepted' | 'declined' | null;
+
+export interface FeedbackEntry {
+  rating: string;
+  note: string;
+  createdAt: string;
+}
 
 export interface PersistedStore {
   documents: SourceDocument[];
@@ -96,6 +107,73 @@ export function saveTutorialSeen(seen: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEYS.tutorialSeen, seen ? 'true' : 'false');
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function loadSnowEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const val = window.localStorage.getItem(STORAGE_KEYS.snow);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function saveSnowEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.snow, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function loadCookiePreference(): CookiePreference {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(STORAGE_KEYS.cookiesPref);
+    return val === 'accepted' || val === 'declined' ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCookiePreference(pref: Exclude<CookiePreference, null>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.cookiesPref, pref);
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function loadCookieCount(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const val = Number(window.localStorage.getItem(STORAGE_KEYS.cookieCount));
+    return Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveCookieCount(count: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.cookieCount, String(Math.max(0, Math.floor(count))));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function saveFeedbackEntry(entry: FeedbackEntry): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = safeReadJson<FeedbackEntry[]>(STORAGE_KEYS.feedback, []);
+    safeWriteJson(STORAGE_KEYS.feedback, [entry, ...existing].slice(0, 20));
   } catch {
     // Ignore storage write errors
   }
