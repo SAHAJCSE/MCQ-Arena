@@ -1327,6 +1327,28 @@ export default function App() {
           onToggleOption={handleToggleExamOption}
           onClearSelection={() => setSelectedOptionIds([])}
           onSubmitAnswer={handleSubmitCurrentAnswer}
+          onPrevQuestion={() => {
+            if (activeAttempt.currentIndex > 0) {
+              const prevIdx = activeAttempt.currentIndex - 1;
+              const prevQId = activeAttempt.questionIds[prevIdx];
+              const existingAns = activeAttempt.answers.find((a) => a.questionId === prevQId);
+              setSelectedOptionIds(existingAns?.selectedOptionIds ?? []);
+              setAttempts((prev) =>
+                prev.map((a) => (a.id === activeAttempt.id ? { ...a, currentIndex: prevIdx } : a))
+              );
+            }
+          }}
+          onNextQuestion={() => {
+            if (activeAttempt.currentIndex < activeAttempt.questionIds.length - 1) {
+              const nextIdx = activeAttempt.currentIndex + 1;
+              const nextQId = activeAttempt.questionIds[nextIdx];
+              const existingAns = activeAttempt.answers.find((a) => a.questionId === nextQId);
+              setSelectedOptionIds(existingAns?.selectedOptionIds ?? []);
+              setAttempts((prev) =>
+                prev.map((a) => (a.id === activeAttempt.id ? { ...a, currentIndex: nextIdx } : a))
+              );
+            }
+          }}
           onExitExam={handleExitExam}
         />
       )}

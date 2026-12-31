@@ -113,12 +113,12 @@ export function saveTutorialSeen(seen: boolean): void {
 }
 
 export function loadSnowEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   try {
     const val = window.localStorage.getItem(STORAGE_KEYS.snow);
-    return val === null ? true : val === 'true';
+    return val === null ? false : val === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 

@@ -352,7 +352,7 @@ export function HomeScreen({
                 htmlFor="upload-pdf-input"
                 data-tour="upload-pdf"
                 onClick={() => setLastClicked('pdf')}
-                className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-2xl px-5 text-[15px] font-semibold text-white transition-all duration-150 active:scale-[0.985] ${
+                className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white transition-all duration-150 active:scale-[0.985] ${
                   lastClicked === 'pdf'
                     ? 'bg-[#5B21B6] shadow-[0_12px_28px_-10px_rgba(109,40,217,0.68)] ring-2 ring-[#C4B5FD]'
                     : 'bg-[#6D28D9] shadow-[0_10px_24px_-10px_rgba(109,40,217,0.58)] hover:bg-[#5B21B6] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9]'
@@ -369,7 +369,7 @@ export function HomeScreen({
                 htmlFor="upload-doc-input"
                 data-tour="upload-doc"
                 onClick={() => setLastClicked('doc')}
-                className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-2xl border-[1.5px] px-5 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
+                className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center rounded-full border-[1.5px] px-6 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
                   lastClicked === 'doc'
                     ? 'border-[#5B21B6] bg-[#F3EEFF] text-[#5B21B6] dark:border-[#C4B5FD] dark:bg-[#7C3AED]/20 dark:text-[#DDD6FE]'
                     : 'border-[#7C3AED] bg-white text-[#6D28D9] hover:bg-[#F5F3FF] dark:border-[#A855F7]/75 dark:bg-[#13131A] dark:text-[#C4B5FD] dark:hover:bg-[#7C3AED]/15'
@@ -389,7 +389,7 @@ export function HomeScreen({
                   setLastClicked('paste');
                   onOpenPaste();
                 }}
-                className={`flex min-h-[54px] w-full items-center justify-center rounded-2xl border-[1.5px] px-5 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
+                className={`flex min-h-[54px] w-full items-center justify-center rounded-full border-[1.5px] px-6 text-[15px] font-semibold transition-all duration-150 active:scale-[0.985] ${
                   lastClicked === 'paste'
                     ? 'border-[#5B21B6] bg-[#F3EEFF] text-[#5B21B6] dark:border-[#C4B5FD] dark:bg-[#7C3AED]/20 dark:text-[#DDD6FE]'
                     : 'border-[#7C3AED] bg-white text-[#6D28D9] hover:bg-[#F5F3FF] dark:border-[#A855F7]/75 dark:bg-[#13131A] dark:text-[#C4B5FD] dark:hover:bg-[#7C3AED]/15'

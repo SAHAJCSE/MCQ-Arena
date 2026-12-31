@@ -129,13 +129,13 @@ export function AnswerReviewScreen({
                       ·
                     </span>
                     {evaluation.status === 'correct' && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#7C3AED] dark:text-[#C4B5FD]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Correct
                       </span>
                     )}
                     {evaluation.status === 'incorrect' && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-400">
                         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         Incorrect
                       </span>
@@ -151,9 +151,9 @@ export function AnswerReviewScreen({
                   <span
                     className={`font-mono font-semibold tabular-nums ${
                       evaluation.marksAwarded > 0
-                        ? 'text-[#7C3AED] dark:text-[#C4B5FD]'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : evaluation.marksAwarded < 0
-                          ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                          ? 'text-rose-700 dark:text-rose-400'
                           : 'text-slate-500 dark:text-zinc-400'
                     }`}
                   >
@@ -180,19 +180,19 @@ export function AnswerReviewScreen({
 
                     if (isCorrect && isSelected) {
                       borderClass =
-                        'border-[#C4B5FD] bg-violet-50 text-slate-900 font-medium dark:border-[#A855F7]/45 dark:bg-violet-950/45 dark:text-zinc-100';
+                        'border-emerald-300 bg-emerald-50 text-slate-900 font-medium dark:border-emerald-800/60 dark:bg-emerald-950/45 dark:text-zinc-100';
                       badgeLabel = 'Your answer · Correct';
-                      badgeColor = 'text-[#7C3AED] dark:text-[#C4B5FD]';
+                      badgeColor = 'text-emerald-700 dark:text-emerald-300';
                     } else if (isCorrect) {
                       borderClass =
-                        'border-[#DDD6FE] bg-violet-50/60 text-slate-900 font-medium dark:border-[#A855F7]/30 dark:bg-violet-950/30 dark:text-zinc-100';
+                        'border-emerald-200 bg-emerald-50/60 text-slate-900 font-medium dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-zinc-100';
                       badgeLabel = 'Correct answer';
-                      badgeColor = 'text-[#7C3AED] dark:text-[#C4B5FD]';
+                      badgeColor = 'text-emerald-700 dark:text-emerald-300';
                     } else if (isSelected) {
                       borderClass =
-                        'border-[#BFDBFE] bg-blue-50 text-slate-900 font-medium dark:border-blue-800/60 dark:bg-blue-950/45 dark:text-zinc-100';
+                        'border-rose-300 bg-rose-50 text-slate-900 font-medium dark:border-rose-800/60 dark:bg-rose-950/45 dark:text-zinc-100';
                       badgeLabel = 'Your answer';
-                      badgeColor = 'text-[#2563EB] dark:text-[#60A5FA]';
+                      badgeColor = 'text-rose-700 dark:text-rose-300';
                     }
 
                     return (

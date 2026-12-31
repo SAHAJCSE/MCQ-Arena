@@ -83,7 +83,7 @@ export function ResultsScreen({
         <div className="mt-6 flex flex-col gap-5 border-y border-slate-200 py-6 sm:flex-row sm:items-end sm:justify-between dark:border-zinc-800">
           <div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">Total score</p>
-            <p className="mt-1 font-mono text-5xl font-bold tracking-tight text-[#7C3AED] tabular-nums dark:text-[#C4B5FD]">
+            <p className="mt-1 font-mono text-5xl font-bold tracking-tight text-[#10B981] tabular-nums dark:text-[#34D399]">
               {formatScore(result.obtainedMarks)}
               <span className="text-2xl font-normal text-slate-400 dark:text-zinc-500">
                 {' '}
@@ -100,30 +100,32 @@ export function ResultsScreen({
             </div>
             <div>
               <p className="text-xs text-slate-500 dark:text-zinc-400">Accuracy</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#2563EB] tabular-nums dark:text-[#60A5FA]">
+              <p className="mt-1 font-mono text-2xl font-bold text-[#10B981] tabular-nums dark:text-[#34D399]">
                 {formatScore(result.accuracy)}%
               </p>
             </div>
           </div>
         </div>
 
+        <div className="mt-2 h-0.5 w-full bg-gradient-to-r from-[#10B981] via-[#7C3AED] to-[#F43F5E]" />
+
         <dl className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-lg border border-violet-200 bg-violet-50 p-3.5 dark:border-violet-900/50 dark:bg-violet-950/35">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/35">
+            <dt className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               Correct
             </dt>
-            <dd className="mt-1.5 font-mono text-2xl font-bold text-[#7C3AED] tabular-nums dark:text-[#DDD6FE]">
+            <dd className="mt-1.5 font-mono text-2xl font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
               {result.correctCount}
             </dd>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 dark:border-blue-900/50 dark:bg-blue-950/35">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/35">
+            <dt className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              <XCircle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
               Incorrect
             </dt>
-            <dd className="mt-1.5 font-mono text-2xl font-bold text-[#2563EB] tabular-nums dark:text-[#93C5FD]">
+            <dd className="mt-1.5 font-mono text-2xl font-bold text-rose-700 tabular-nums dark:text-rose-300">
               {result.incorrectCount}
             </dd>
           </div>
