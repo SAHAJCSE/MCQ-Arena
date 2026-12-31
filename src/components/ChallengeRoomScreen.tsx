@@ -16,18 +16,24 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import type { ChallengeEntry, ChallengeRoom } from '../types';
+import type { ChallengeEntry, ChallengeRoom, Question } from '../types';
 import {
   buildChallengeShareMessage,
   buildChallengeShareUrl,
   clampDisplayName,
   formatDuration,
+  formatTimeRemaining,
+  isChallengeExpired,
 } from '../lib/challengeUtils';
 import {
   closeChallengeRoom,
+  fetchChallengeQuestions,
+  fetchMoreChallengeEntries,
+  purgeExpiredChallenge,
   subscribeToChallenge,
   subscribeToChallengeEntries,
 } from '../lib/challengeService';
+import type { DocumentSnapshot } from 'firebase/firestore';
 import { formatAuthError, signInWithGoogle } from '../lib/firebase';
 import { formatScore } from '../lib/examEngine';
 
@@ -37,9 +43,9 @@ interface ChallengeRoomScreenProps {
   authReady: boolean;
   isOnline: boolean;
   hasLocalReviewForCode: boolean;
-  onStartChallenge: (room: ChallengeRoom, displayName: string) => void;
+  onStartChallenge: (room: ChallengeRoom, displayName: string, questions: Question[]) => void;
   onReviewMyAttempt: (challengeCode: string) => void;
-  onPracticeLocally: (room: ChallengeRoom) => void;
+  onPracticeLocally: (room: ChallengeRoom, questions: Question[]) => void;
   onBack: () => void;
 }
 
@@ -56,6 +62,11 @@ export function ChallengeRoomScreen({
 }: ChallengeRoomScreenProps) {
   const [room, setRoom] = useState<ChallengeRoom | null>(null);
   const [entries, setEntries] = useState<ChallengeEntry[]>([]);
+  const [extraEntries, setExtraEntries] = useState<ChallengeEntry[]>([]);
+  const [lastEntryDoc, setLastEntryDoc] = useState<DocumentSnapshot | null>(null);
+  const [hasMoreEntries, setHasMoreEntries] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [startingExam, setStartingExam] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
@@ -80,6 +91,9 @@ export function ChallengeRoomScreen({
 
     setLoading(true);
     setError(null);
+    setExtraEntries([]);
+    setLastEntryDoc(null);
+    setHasMoreEntries(false);
 
     const unsubRoom = subscribeToChallenge(
       challengeCode,
@@ -88,6 +102,12 @@ export function ChallengeRoomScreen({
         setLoading(false);
         if (!nextRoom) {
           setEntries([]);
+          setExtraEntries([]);
+          setHasMoreEntries(false);
+          return;
+        }
+        if (isChallengeExpired(nextRoom.expiresAtMs)) {
+          void purgeExpiredChallenge(nextRoom);
         }
       },
       () => {
@@ -98,8 +118,10 @@ export function ChallengeRoomScreen({
 
     const unsubEntries = subscribeToChallengeEntries(
       challengeCode,
-      (nextEntries) => {
-        setEntries(nextEntries);
+      (page) => {
+        setEntries(page.entries);
+        setLastEntryDoc(page.lastDoc);
+        setHasMoreEntries(page.hasMore);
       },
       () => {
         // Ignore transient entries error if parent doc doesn't exist
@@ -111,6 +133,56 @@ export function ChallengeRoomScreen({
       unsubEntries();
     };
   }, [authReady, user, challengeCode, isOnline]);
+
+  const handleLoadMoreEntries = async () => {
+    if (!lastEntryDoc || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = await fetchMoreChallengeEntries(challengeCode, lastEntryDoc);
+      setExtraEntries((prev) => {
+        const seen = new Set([...entries, ...prev].map((e) => e.uid));
+        return [...prev, ...nextPage.entries.filter((e) => !seen.has(e.uid))];
+      });
+      setLastEntryDoc(nextPage.lastDoc);
+      setHasMoreEntries(nextPage.hasMore);
+    } catch {
+      // Ignore pagination failure softly
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleStartWithLazyQuestions = async () => {
+    if (!room || startingExam) return;
+    setStartingExam(true);
+    setError(null);
+    try {
+      const resolvedQuestions = await fetchChallengeQuestions(room);
+      onStartChallenge(
+        { ...room, questions: resolvedQuestions },
+        clampDisplayName(displayName || user?.displayName || 'Player'),
+        resolvedQuestions
+      );
+    } catch {
+      setError('Could not load challenge questions. This link may have expired.');
+    } finally {
+      setStartingExam(false);
+    }
+  };
+
+  const handlePracticeWithLazyQuestions = async () => {
+    if (!room || startingExam) return;
+    setStartingExam(true);
+    setError(null);
+    try {
+      const resolvedQuestions = await fetchChallengeQuestions(room);
+      onPracticeLocally({ ...room, questions: resolvedQuestions }, resolvedQuestions);
+    } catch {
+      setError('Could not load challenge questions right now.');
+    } finally {
+      setStartingExam(false);
+    }
+  };
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -173,11 +245,20 @@ export function ChallengeRoomScreen({
     }
   };
 
+  const allEntries =
+    extraEntries.length > 0
+      ? [
+          ...entries,
+          ...extraEntries.filter((ex) => !entries.some((e) => e.uid === ex.uid)),
+        ]
+      : entries;
   const myUid = user?.uid;
-  const myIndex = myUid ? entries.findIndex((e) => e.uid === myUid) : -1;
-  const myEntry = myIndex >= 0 ? entries[myIndex] : null;
-  const leader = entries[0] ?? null;
+  const myIndex = myUid ? allEntries.findIndex((e) => e.uid === myUid) : -1;
+  const myEntry = myIndex >= 0 ? allEntries[myIndex] : null;
+  const leader = allEntries[0] ?? null;
   const isCreator = Boolean(room && myUid && room.creatorUid === myUid);
+  const isExpired = Boolean(room && isChallengeExpired(room.expiresAtMs));
+  const totalPlayersDisplay = Math.max(room?.entryCount ?? 0, allEntries.length);
 
   if (!authReady || (user && loading)) {
     return (
@@ -261,6 +342,30 @@ export function ChallengeRoomScreen({
     );
   }
 
+  if (isExpired) {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-xs dark:border-zinc-800 dark:bg-[#13131A]">
+          <Clock className="mx-auto h-6 w-6 text-[#F43F5E]" aria-hidden="true" />
+          <h1 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
+            Challenge link expired
+          </h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+            Challenge links stay active for 24 hours and are deleted automatically after expiry. Ask the host for a fresh challenge link.
+          </p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#7C3AED] px-5 text-sm font-semibold text-white hover:bg-[#6D28D9] dark:bg-[#9333EA]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Challenges
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   const gapToLeader =
     myEntry && leader && myIndex > 0
       ? Number((leader.obtainedMarks - myEntry.obtainedMarks).toFixed(2))
@@ -316,6 +421,10 @@ export function ChallengeRoomScreen({
               {room.durationSeconds > 0
                 ? ` · ${Math.round(room.durationSeconds / 60)} min timer`
                 : ' · Untimed'}
+              {' · '}
+              <span className="font-medium text-slate-600 dark:text-zinc-300">
+                {formatTimeRemaining(room.expiresAtMs)}
+              </span>
             </p>
           </div>
 
@@ -351,7 +460,7 @@ export function ChallengeRoomScreen({
                   <p className="text-xs font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
                     {myIndex === 0
                       ? 'You are in 1st place!'
-                      : `You are #${myIndex + 1} of ${entries.length}${
+                      : `You are #${myIndex + 1} of ${totalPlayersDisplay}${
                           gapToLeader > 0
                             ? ` · ${formatScore(gapToLeader)} marks behind ${leader?.displayName}`
                             : ' · Tied score (faster time wins)'
@@ -383,10 +492,15 @@ export function ChallengeRoomScreen({
                 )}
                 <button
                   type="button"
-                  onClick={() => onPracticeLocally(room)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-900"
+                  disabled={startingExam}
+                  onClick={() => void handlePracticeWithLazyQuestions()}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-900"
                 >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  {startingExam ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  )}
                   Practice again locally
                 </button>
               </div>
@@ -412,16 +526,16 @@ export function ChallengeRoomScreen({
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  onStartChallenge(
-                    room,
-                    clampDisplayName(displayName || user.displayName || 'Player')
-                  )
-                }
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] active:scale-[0.985] dark:bg-[#9333EA] dark:hover:bg-[#7E22CE]"
+                disabled={startingExam}
+                onClick={() => void handleStartWithLazyQuestions()}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] active:scale-[0.985] disabled:opacity-60 dark:bg-[#9333EA] dark:hover:bg-[#7E22CE]"
               >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Start challenge
+                {startingExam ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+                {startingExam ? 'Loading...' : 'Start challenge'}
               </button>
             </div>
           ) : (
@@ -431,10 +545,15 @@ export function ChallengeRoomScreen({
               </p>
               <button
                 type="button"
-                onClick={() => onPracticeLocally(room)}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200"
+                disabled={startingExam}
+                onClick={() => void handlePracticeWithLazyQuestions()}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200"
               >
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                {startingExam ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 Practice locally
               </button>
             </div>
@@ -456,11 +575,11 @@ export function ChallengeRoomScreen({
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 tabular-nums dark:text-zinc-400">
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            {entries.length} {entries.length === 1 ? 'player' : 'players'}
+            {totalPlayersDisplay} {totalPlayersDisplay === 1 ? 'player' : 'players'}
           </span>
         </div>
 
-        {entries.length === 0 ? (
+        {allEntries.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-8 text-center dark:border-zinc-800 dark:bg-[#0B0B0F]">
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
               No scores yet
@@ -470,8 +589,9 @@ export function ChallengeRoomScreen({
             </p>
           </div>
         ) : (
+          <>
           <ol className="space-y-2">
-            {entries.map((entry, idx) => {
+            {allEntries.map((entry, idx) => {
               const rank = idx + 1;
               const isMe = Boolean(myUid && entry.uid === myUid);
               const rankStyle =
@@ -530,6 +650,20 @@ export function ChallengeRoomScreen({
               );
             })}
           </ol>
+          {hasMoreEntries && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void handleLoadMoreEntries()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-[#0B0B0F] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {loadingMore ? 'Loading...' : 'Load more players'}
+              </button>
+            </div>
+          )}
+          </>
         )}
       </section>
     </main>

@@ -2,7 +2,7 @@
   "entities": {
     "Challenge": {
       "title": "Challenge",
-      "description": "A shareable competitive MCQ challenge room created from an exam.",
+      "description": "Compact shareable challenge room metadata (split from heavy questions payload for fast listing and low read cost). Automatically expires 24 hours after creation.",
       "type": "object",
       "properties": {
         "challengeId": {
@@ -62,14 +62,31 @@
           "enum": ["active", "closed"],
           "description": "Lifecycle status of the challenge. Closed is terminal."
         },
+        "entryCount": {
+          "type": "number",
+          "description": "Denormalized count of submitted leaderboard entries, atomically incremented via writeBatch."
+        },
+        "hasSeparatePayload": {
+          "type": "boolean",
+          "description": "True when heavy question items live in /challenges/{challengeId}/payload/questions."
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Document schema version (2 = split metadata/payload with 24h TTL)."
+        },
         "questions": {
           "type": "array",
-          "description": "Bounded list (1 to 50) of sanitized MCQ question objects."
+          "description": "Legacy optional field for v1 challenge documents created before split-payload optimization."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp when the challenge was created."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore TTL expiration timestamp (24 hours after creation)."
         },
         "closedAt": {
           "type": "string",
@@ -89,13 +106,59 @@
         "questionOrder",
         "optionOrder",
         "status",
-        "questions",
         "createdAt"
+      ]
+    },
+    "ChallengePayload": {
+      "title": "ChallengePayload",
+      "description": "Immutable compact MCQ question payload stored separately from challenge metadata to cut list/snapshot read sizes by ~95%.",
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$",
+          "description": "Parent 6-character challenge room code."
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the challenge creator."
+        },
+        "questionCount": {
+          "type": "number",
+          "description": "Number of questions in the payload list (1 to 50)."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded list (1 to 50) of compacted MCQ question objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore TTL expiration timestamp (24 hours after creation)."
+        }
+      },
+      "required": [
+        "challengeId",
+        "creatorUid",
+        "questionCount",
+        "questions",
+        "createdAt",
+        "expiresAt"
       ]
     },
     "ChallengeEntry": {
       "title": "ChallengeEntry",
-      "description": "A single player's official submitted score entry on a challenge leaderboard.",
+      "description": "A single player's official submitted score entry on a challenge leaderboard (24h TTL).",
       "type": "object",
       "properties": {
         "uid": {
@@ -154,6 +217,11 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp when the entry was submitted."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional Firestore TTL expiration timestamp matching parent challenge expiration."
         }
       },
       "required": [
@@ -177,7 +245,13 @@
       "schema": {
         "$ref": "#/entities/Challenge"
       },
-      "description": "Shareable challenge rooms indexed by 6-character uppercase room code."
+      "description": "Compact shareable challenge metadata indexed by 6-character uppercase room code."
+    },
+    "/challenges/{challengeId}/payload/{payloadId}": {
+      "schema": {
+        "$ref": "#/entities/ChallengePayload"
+      },
+      "description": "Dedicated immutable question bank document (/payload/questions) split from room metadata."
     },
     "/challenges/{challengeId}/entries/{uid}": {
       "schema": {

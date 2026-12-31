@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Copy, Link2, Share2, Trophy, X } from 'lucide-react';
+import { ArrowRight, Check, Clock, Copy, Link2, Share2, Trophy, X } from 'lucide-react';
 import type { ChallengeRoom } from '../types';
-import { buildChallengeShareMessage, buildChallengeShareUrl } from '../lib/challengeUtils';
+import {
+  buildChallengeShareMessage,
+  buildChallengeShareUrl,
+  formatTimeRemaining,
+} from '../lib/challengeUtils';
 import { formatScore } from '../lib/examEngine';
 
 interface ShareChallengeModalProps {
@@ -149,6 +153,13 @@ export function ShareChallengeModal({
               {copiedLink ? 'Copied' : 'Link'}
             </button>
           </div>
+
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-[#6D28D9] dark:text-[#A855F7]" aria-hidden="true" />
+            <span>
+              Valid for 24 hours ({formatTimeRemaining(room.expiresAtMs)}) — deleted automatically after expiry.
+            </span>
+          </p>
         </div>
 
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">

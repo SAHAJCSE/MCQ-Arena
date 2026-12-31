@@ -1,4 +1,9 @@
 import type { Exam, ExamAttempt, SourceDocument } from '../types';
+import {
+  compactLocalDocuments,
+  createDebouncedSaver,
+  pruneLocalAttempts,
+} from './dbOptimizer';
 
 const STORAGE_KEYS = {
   documents: 'mcq_arena_v1_documents',
@@ -63,17 +68,52 @@ export function loadStore(): PersistedStore {
 
 export function saveDocuments(documents: SourceDocument[]): boolean {
   if (typeof window === 'undefined') return false;
-  return safeWriteJson(STORAGE_KEYS.documents, documents);
+  const compacted = compactLocalDocuments(documents, 40, 2);
+  if (safeWriteJson(STORAGE_KEYS.documents, compacted)) return true;
+  // QuotaExceeded fallback: strip all extracted raw text and keep latest 15
+  return safeWriteJson(STORAGE_KEYS.documents, compactLocalDocuments(documents, 15, 0));
 }
 
 export function saveExams(exams: Exam[]): boolean {
   if (typeof window === 'undefined') return false;
-  return safeWriteJson(STORAGE_KEYS.exams, exams);
+  const bounded = exams.slice(0, 60);
+  if (safeWriteJson(STORAGE_KEYS.exams, bounded)) return true;
+  return safeWriteJson(STORAGE_KEYS.exams, exams.slice(0, 20));
 }
 
 export function saveAttempts(attempts: ExamAttempt[]): boolean {
   if (typeof window === 'undefined') return false;
-  return safeWriteJson(STORAGE_KEYS.attempts, attempts);
+  const pruned = pruneLocalAttempts(attempts, 120);
+  if (safeWriteJson(STORAGE_KEYS.attempts, pruned)) return true;
+  return safeWriteJson(STORAGE_KEYS.attempts, pruneLocalAttempts(attempts, 40));
+}
+
+const documentsSaver = createDebouncedSaver<SourceDocument[]>(
+  (docs) => void saveDocuments(docs),
+  600
+);
+const examsSaver = createDebouncedSaver<Exam[]>((exams) => void saveExams(exams), 600);
+const attemptsSaver = createDebouncedSaver<ExamAttempt[]>(
+  (attempts) => void saveAttempts(attempts),
+  800
+);
+
+export function scheduleSaveDocuments(documents: SourceDocument[]): void {
+  documentsSaver.schedule(documents);
+}
+
+export function scheduleSaveExams(exams: Exam[]): void {
+  examsSaver.schedule(exams);
+}
+
+export function scheduleSaveAttempts(attempts: ExamAttempt[]): void {
+  attemptsSaver.schedule(attempts);
+}
+
+export function flushAllPendingSaves(): void {
+  documentsSaver.flush();
+  examsSaver.flush();
+  attemptsSaver.flush();
 }
 
 export function loadTheme(): ThemeMode {

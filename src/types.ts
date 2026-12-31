@@ -146,7 +146,10 @@ export interface ChallengeRoom {
   optionOrder: OrderMode;
   status: 'active' | 'closed';
   questions: Question[];
+  entryCount?: number;
+  hasSeparatePayload?: boolean;
   createdAtMs: number;
+  expiresAtMs: number;
   closedAtMs?: number;
 }
 

@@ -20,6 +20,7 @@ import {
 import type { ChallengeRoom, Exam, OrderMode } from '../types';
 import {
   buildChallengeShareUrl,
+  formatTimeRemaining,
   MAX_CHALLENGE_QUESTIONS,
   normalizeChallengeCode,
 } from '../lib/challengeUtils';
@@ -475,10 +476,22 @@ export function ChallengeHubScreen({
                         <span className="text-slate-500 tabular-nums dark:text-zinc-400">
                           {room.questionCount} Q · +{formatScore(room.positiveMarks)}
                         </span>
+                        {typeof room.entryCount === 'number' && room.entryCount > 0 && (
+                          <>
+                            <span className="text-slate-400 dark:text-zinc-600">·</span>
+                            <span className="text-slate-500 tabular-nums dark:text-zinc-400">
+                              {room.entryCount} {room.entryCount === 1 ? 'player' : 'players'}
+                            </span>
+                          </>
+                        )}
                       </div>
                       <h3 className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-white">
                         {room.title}
                       </h3>
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 tabular-nums dark:text-zinc-400">
+                        <Clock className="h-3 w-3 shrink-0 text-[#6D28D9] dark:text-[#A855F7]" aria-hidden="true" />
+                        <span>{formatTimeRemaining(room.expiresAtMs)} · auto-deletes after 24h</span>
+                      </p>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -623,7 +636,7 @@ export function ChallengeHubScreen({
                   Host a <span className="text-[#6D28D9] dark:text-[#A855F7]">Challenge</span>
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                  Fill in the details to generate a shareable room link.
+                  Link stays active for 24 hours, then deletes automatically.
                 </p>
               </div>
               <button

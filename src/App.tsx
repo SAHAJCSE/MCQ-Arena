@@ -20,16 +20,17 @@ import { parseCsvMcqs, parseStructuredTextMcqs } from './lib/localParser';
 import { extractDocxTextOffline, extractPdfTextOffline } from './lib/offlineExtractor';
 import { buildSamplePack } from './lib/sampleData';
 import {
+  flushAllPendingSaves,
   loadSnowEnabled,
   loadStore,
   loadTheme,
   loadTutorialSeen,
-  saveAttempts,
-  saveDocuments,
-  saveExams,
   saveSnowEnabled,
   saveTheme,
   saveTutorialSeen,
+  scheduleSaveAttempts,
+  scheduleSaveDocuments,
+  scheduleSaveExams,
   type ThemeMode,
 } from './lib/storage';
 import {
@@ -179,16 +180,30 @@ export default function App() {
   const lastUploadRef = useRef<{ files?: File[]; paste?: { text: string; title: string; useAi: boolean } } | null>(null);
 
   useEffect(() => {
-    saveDocuments(documents);
+    scheduleSaveDocuments(documents);
   }, [documents]);
 
   useEffect(() => {
-    saveExams(exams);
+    scheduleSaveExams(exams);
   }, [exams]);
 
   useEffect(() => {
-    saveAttempts(attempts);
+    scheduleSaveAttempts(attempts);
   }, [attempts]);
+
+  useEffect(() => {
+    const flush = () => flushAllPendingSaves();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      flush();
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -962,12 +977,17 @@ export default function App() {
     setScreen('results');
   };
 
-  const handleStartChallenge = (room: ChallengeRoom, displayName: string) => {
+  const handleStartChallenge = (
+    room: ChallengeRoom,
+    displayName: string,
+    resolvedQuestions: Question[]
+  ) => {
+    const questions = resolvedQuestions.length > 0 ? resolvedQuestions : room.questions;
     const challengeExam: Exam = {
       id: `challenge_exam_${room.challengeId}`,
       title: room.title,
-      questions: room.questions,
-      totalQuestions: room.questionCount,
+      questions,
+      totalQuestions: questions.length,
       positiveMarks: room.positiveMarks,
       negativeMarks: room.negativeMarks,
       questionOrder: room.questionOrder,
@@ -979,7 +999,7 @@ export default function App() {
     };
 
     const newAttempt: ExamAttempt = {
-      ...createExamAttempt(challengeExam, room.questions),
+      ...createExamAttempt(challengeExam, questions),
       challengeCode: room.challengeId,
       challengeDisplayName: displayName,
       challengeSubmitted: false,
@@ -990,8 +1010,9 @@ export default function App() {
       ...prev.filter((e) => e.id !== challengeExam.id),
     ]);
     setAttempts((prev) => [newAttempt, ...prev]);
-    setActiveChallengeRoom(room);
-    activeChallengeRoomRef.current = room;
+    const hydratedRoom = { ...room, questions };
+    setActiveChallengeRoom(hydratedRoom);
+    activeChallengeRoomRef.current = hydratedRoom;
     setActiveChallengeCode(room.challengeId);
     setActiveExamId(challengeExam.id);
     setActiveAttemptId(newAttempt.id);
@@ -1000,12 +1021,16 @@ export default function App() {
     setScreen('exam');
   };
 
-  const handlePracticeLocallyFromRoom = (room: ChallengeRoom) => {
+  const handlePracticeLocallyFromRoom = (
+    room: ChallengeRoom,
+    resolvedQuestions: Question[]
+  ) => {
+    const questions = resolvedQuestions.length > 0 ? resolvedQuestions : room.questions;
     const localExam: Exam = {
       id: `practice_challenge_${room.challengeId}`,
       title: room.title,
-      questions: room.questions,
-      totalQuestions: room.questionCount,
+      questions,
+      totalQuestions: questions.length,
       positiveMarks: room.positiveMarks,
       negativeMarks: room.negativeMarks,
       questionOrder: room.questionOrder,
@@ -1015,7 +1040,7 @@ export default function App() {
       durationSeconds: room.durationSeconds > 0 ? room.durationSeconds : undefined,
       createdAt: new Date().toISOString(),
     };
-    const newAttempt = createExamAttempt(localExam, room.questions);
+    const newAttempt = createExamAttempt(localExam, questions);
     setExams((prev) => [localExam, ...prev.filter((e) => e.id !== localExam.id)]);
     setAttempts((prev) => [newAttempt, ...prev]);
     setActiveExamId(localExam.id);

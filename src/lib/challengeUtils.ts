@@ -5,6 +5,32 @@ export const CHALLENGE_CODE_RE = /^[A-Z0-9]{6}$/;
 export const MAX_CHALLENGE_TITLE_LENGTH = 120;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 export const MAX_CHALLENGE_QUESTIONS = 50;
+export const CHALLENGE_TTL_HOURS = 24;
+export const CHALLENGE_TTL_MS = CHALLENGE_TTL_HOURS * 60 * 60 * 1000;
+
+export function getChallengeExpiresAtMs(createdAtMs: number, explicitExpiresAtMs?: number): number {
+  if (typeof explicitExpiresAtMs === 'number' && Number.isFinite(explicitExpiresAtMs)) {
+    // Never treat a link as living longer than 24h after creation
+    return Math.min(explicitExpiresAtMs, createdAtMs + CHALLENGE_TTL_MS);
+  }
+  return createdAtMs + CHALLENGE_TTL_MS;
+}
+
+export function isChallengeExpired(expiresAtMs: number, nowMs = Date.now()): boolean {
+  return nowMs >= expiresAtMs;
+}
+
+export function formatTimeRemaining(expiresAtMs: number, nowMs = Date.now()): string {
+  const remainingMs = expiresAtMs - nowMs;
+  if (remainingMs <= 0) return 'Expired';
+  const totalMinutes = Math.ceil(remainingMs / 60_000);
+  if (totalMinutes < 1) return '<1m left';
+  if (totalMinutes < 60) return `${totalMinutes}m left`;
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (mins === 0) return `${hours}h left`;
+  return `${hours}h ${mins}m left`;
+}
 
 export function generateChallengeCode(length = 6): string {
   const chars: string[] = [];

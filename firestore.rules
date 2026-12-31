@@ -37,6 +37,17 @@ service cloud.firestore {
         && code.matches('^[A-Z0-9]{6}$');
     }
 
+    function isWithinOneDayTtl(createdAt, expiresAt) {
+      return expiresAt is timestamp
+        && expiresAt >= createdAt + duration.value(22, 'h')
+        && expiresAt <= createdAt + duration.value(24, 'h') + duration.value(30, 'm');
+    }
+
+    function isNotExpired(data) {
+      return request.time < data.createdAt + duration.value(24, 'h')
+        && (!('expiresAt' in data) || request.time < data.expiresAt);
+    }
+
     // --- Validation Blueprints (create & update safe — no existing()/diff() inside) ---
     function isValidChallenge(data) {
       return data.keys().hasAll([
@@ -51,7 +62,6 @@ service cloud.firestore {
           'questionOrder',
           'optionOrder',
           'status',
-          'questions',
           'createdAt'
         ])
         && data.keys().hasOnly([
@@ -66,8 +76,12 @@ service cloud.firestore {
           'questionOrder',
           'optionOrder',
           'status',
+          'entryCount',
+          'hasSeparatePayload',
+          'schemaVersion',
           'questions',
           'createdAt',
+          'expiresAt',
           'closedAt'
         ])
         && isValidChallengeCode(data.challengeId)
@@ -81,13 +95,52 @@ service cloud.firestore {
         && (data.questionOrder == 'original' || data.questionOrder == 'shuffled')
         && (data.optionOrder == 'original' || data.optionOrder == 'shuffled')
         && (data.status == 'active' || data.status == 'closed')
+        && (!('entryCount' in data) || (data.entryCount is number && data.entryCount >= 0 && data.entryCount <= 100000))
+        && (!('hasSeparatePayload' in data) || data.hasSeparatePayload is bool)
+        && (!('schemaVersion' in data) || (data.schemaVersion is number && data.schemaVersion >= 1 && data.schemaVersion <= 10))
+        && (
+          ('questions' in data)
+            ? (
+                data.questions is list
+                && data.questions.size() >= 1
+                && data.questions.size() <= 50
+                && data.questions[0] is map
+                && data.questions.size() == data.questionCount
+              )
+            : (data.hasSeparatePayload == true)
+        )
+        && data.createdAt is timestamp
+        && (!('expiresAt' in data) || data.expiresAt is timestamp)
+        && (!('closedAt' in data) || data.closedAt is timestamp);
+    }
+
+    function isValidChallengePayload(data) {
+      return data.keys().hasAll([
+          'challengeId',
+          'creatorUid',
+          'questionCount',
+          'questions',
+          'createdAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'challengeId',
+          'creatorUid',
+          'questionCount',
+          'questions',
+          'createdAt',
+          'expiresAt'
+        ])
+        && isValidChallengeCode(data.challengeId)
+        && isValidId(data.creatorUid)
+        && data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 50
         && data.questions is list
         && data.questions.size() >= 1
         && data.questions.size() <= 50
         && data.questions[0] is map
         && data.questions.size() == data.questionCount
         && data.createdAt is timestamp
-        && (!('closedAt' in data) || data.closedAt is timestamp);
+        && data.expiresAt is timestamp;
     }
 
     function isValidEntry(data) {
@@ -117,7 +170,8 @@ service cloud.firestore {
           'incorrectCount',
           'unattemptedCount',
           'timeTakenSeconds',
-          'submittedAt'
+          'submittedAt',
+          'expiresAt'
         ])
         && isValidId(data.uid)
         && isValidChallengeCode(data.challengeId)
@@ -130,11 +184,13 @@ service cloud.firestore {
         && data.incorrectCount is number && data.incorrectCount >= 0 && data.incorrectCount <= 50
         && data.unattemptedCount is number && data.unattemptedCount >= 0 && data.unattemptedCount <= 50
         && data.timeTakenSeconds is number && data.timeTakenSeconds >= 0 && data.timeTakenSeconds <= 86400
-        && data.submittedAt is timestamp;
+        && data.submittedAt is timestamp
+        && (!('expiresAt' in data) || data.expiresAt is timestamp);
     }
 
     function isCloseChallengeAction() {
       return existing().status == 'active'
+        && isNotExpired(existing())
         && existing().creatorUid == request.auth.uid
         && incoming().status == 'closed'
         && incoming().closedAt == request.time
@@ -144,8 +200,25 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedAt']);
     }
 
+    function isIncrementEntryCountAction(challengeId) {
+      return existing().status == 'active'
+        && isNotExpired(existing())
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().challengeId == existing().challengeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().status == existing().status
+        && incoming().diff(existing()).affectedKeys().hasOnly(['entryCount'])
+        && (
+          (!('entryCount' in existing()) && incoming().entryCount == 1)
+          || ('entryCount' in existing() && incoming().entryCount == existing().entryCount + 1)
+        )
+        && !exists(/databases/$(database)/documents/challenges/$(challengeId)/entries/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/challenges/$(challengeId)/entries/$(request.auth.uid));
+    }
+
     function matchesParentScoring(parent, entry) {
       return parent.status == 'active'
+        && isNotExpired(parent)
         && (entry.correctCount + entry.incorrectCount + entry.unattemptedCount) == parent.questionCount
         && math.abs(entry.totalMarks - (parent.questionCount * parent.positiveMarks)) < 0.05
         && math.abs(
@@ -154,7 +227,7 @@ service cloud.firestore {
            ) < 0.05;
     }
 
-    // --- Challenges Collection ---
+    // --- Challenges Collection (Compact Metadata Docs) ---
     match /challenges/{challengeId} {
       allow get: if isVerifiedSignedIn() && isValidChallengeCode(challengeId);
 
@@ -168,17 +241,65 @@ service cloud.firestore {
         && incoming().challengeId == challengeId
         && incoming().creatorUid == request.auth.uid
         && incoming().status == 'active'
+        && incoming().schemaVersion == 2
+        && incoming().hasSeparatePayload == true
+        && incoming().entryCount == 0
+        && !('questions' in incoming())
         && !('closedAt' in incoming())
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && 'expiresAt' in incoming()
+        && isWithinOneDayTtl(request.time, incoming().expiresAt)
+        && existsAfter(/databases/$(database)/documents/challenges/$(challengeId)/payload/questions)
+        && getAfter(/databases/$(database)/documents/challenges/$(challengeId)/payload/questions).data.questionCount == incoming().questionCount;
 
       allow update: if isVerifiedSignedIn()
         && isValidChallengeCode(challengeId)
         && isValidChallenge(incoming())
-        && isCloseChallengeAction();
+        && (
+          isCloseChallengeAction()
+          || isIncrementEntryCountAction(challengeId)
+        );
 
       allow delete: if isVerifiedSignedIn()
         && isValidChallengeCode(challengeId)
-        && existing().creatorUid == request.auth.uid;
+        && (
+          resource == null
+          || existing().creatorUid == request.auth.uid
+          || !isNotExpired(existing())
+        );
+
+      // --- Split Question Payload Subcollection ---
+      match /payload/{payloadId} {
+        allow get: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && payloadId == 'questions';
+
+        allow list: if false;
+
+        allow create: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && payloadId == 'questions'
+          && isValidChallengePayload(incoming())
+          && incoming().challengeId == challengeId
+          && incoming().creatorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isWithinOneDayTtl(request.time, incoming().expiresAt)
+          && existsAfter(/databases/$(database)/documents/challenges/$(challengeId))
+          && getAfter(/databases/$(database)/documents/challenges/$(challengeId)).data.creatorUid == request.auth.uid;
+
+        // Immutable question bank guarantees a fair leaderboard
+        allow update: if false;
+
+        allow delete: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && payloadId == 'questions'
+          && (
+            resource == null
+            || !exists(/databases/$(database)/documents/challenges/$(challengeId))
+            || existing().creatorUid == request.auth.uid
+            || !isNotExpired(existing())
+          );
+      }
 
       // --- Leaderboard Entries Subcollection ---
       match /entries/{uid} {
@@ -197,6 +318,10 @@ service cloud.firestore {
           && incoming().uid == request.auth.uid
           && incoming().challengeId == challengeId
           && incoming().submittedAt == request.time
+          && (!('expiresAt' in incoming()) || (
+               incoming().expiresAt >= request.time
+               && incoming().expiresAt <= request.time + duration.value(24, 'h') + duration.value(30, 'm')
+             ))
           && exists(/databases/$(database)/documents/challenges/$(challengeId))
           && matchesParentScoring(
                get(/databases/$(database)/documents/challenges/$(challengeId)).data,
@@ -205,7 +330,18 @@ service cloud.firestore {
 
         // Official submitted leaderboard scores are immutable
         allow update: if false;
-        allow delete: if false;
+
+        // Allow creator cleanup or purging entries belonging to expired/deleted challenges
+        allow delete: if isVerifiedSignedIn()
+          && isValidChallengeCode(challengeId)
+          && isValidId(uid)
+          && (
+            resource == null
+            || !exists(/databases/$(database)/documents/challenges/$(challengeId))
+            || get(/databases/$(database)/documents/challenges/$(challengeId)).data.creatorUid == request.auth.uid
+            || !isNotExpired(get(/databases/$(database)/documents/challenges/$(challengeId)).data)
+            || ('expiresAt' in existing() && request.time >= existing().expiresAt)
+          );
       }
     }
   }
