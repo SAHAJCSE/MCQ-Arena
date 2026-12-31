@@ -45,6 +45,7 @@ import { TopBar } from './components/TopBar';
 import { TutorialModal } from './components/TutorialModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SnowEffect } from './components/SnowEffect';
+import { SplashLoader } from './components/SplashLoader';
 import { HomeScreen } from './components/HomeScreen';
 import { ProcessingScreen } from './components/ProcessingScreen';
 import { ExtractionPreviewScreen } from './components/ExtractionPreviewScreen';
@@ -131,6 +132,7 @@ export default function App() {
   const [tutorialOpen, setTutorialOpen] = useState<boolean>(
     () => !initialInviteCode && !loadTutorialSeen()
   );
+  const [showSplash, setShowSplash] = useState<boolean>(() => !initialInviteCode);
   const [snowEnabled, setSnowEnabled] = useState<boolean>(() => loadSnowEnabled());
   const isOnline = useOnlineStatus();
 
@@ -1223,6 +1225,7 @@ export default function App() {
           onViewHistory={() => setScreen('history')}
           uploadError={uploadError}
           onClearUploadError={() => setUploadError(null)}
+          heroTitleHidden={showSplash}
         />
       )}
 
@@ -1446,7 +1449,7 @@ export default function App() {
         />
       )}
 
-      {tutorialOpen && <TutorialModal onClose={handleCloseTutorial} />}
+      {tutorialOpen && !showSplash && <TutorialModal onClose={handleCloseTutorial} />}
 
       {shareModalRoom && (
         <ShareChallengeModal
@@ -1477,7 +1480,9 @@ export default function App() {
         </div>
       )}
 
-      <SnowEffect active={snowEnabled && !hideTopBar && !tutorialOpen} theme={theme} />
+      <SnowEffect active={snowEnabled && !hideTopBar && !tutorialOpen && !showSplash} theme={theme} />
+
+      {showSplash && <SplashLoader onFinish={() => setShowSplash(false)} />}
     </div>
   );
 }

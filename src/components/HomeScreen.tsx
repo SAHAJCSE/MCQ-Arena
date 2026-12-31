@@ -37,6 +37,7 @@ interface HomeScreenProps {
   onViewHistory: () => void;
   uploadError: string | null;
   onClearUploadError: () => void;
+  heroTitleHidden?: boolean;
 }
 
 export function HomeScreen({
@@ -55,6 +56,7 @@ export function HomeScreen({
   onViewHistory,
   uploadError,
   onClearUploadError,
+  heroTitleHidden = false,
 }: HomeScreenProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [lastClicked, setLastClicked] = useState<'pdf' | 'doc' | 'paste' | null>(null);
@@ -191,7 +193,12 @@ export function HomeScreen({
 
         {/* Centered Brand Hero (no logo mark on home page) */}
         <div className="text-center">
-          <h1 className="font-display text-[36px] font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-[42px] dark:text-white">
+          <h1
+            data-home-hero-title
+            className={`font-display text-[36px] font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-[42px] dark:text-white ${
+              heroTitleHidden ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
             MCQ <span className="text-[#6D28D9] dark:text-[#A855F7]">Arena</span>
           </h1>
 
